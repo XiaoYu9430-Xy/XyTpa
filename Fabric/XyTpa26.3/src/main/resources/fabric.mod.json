@@ -1,0 +1,24 @@
+{
+	"schemaVersion": 1,
+	"id": "xy_tpa",
+	"version": "${version}",
+	"name": "XY TPA",
+	"description": "聊天式传送：TPA、家、地标、返回与死亡点。单一 /xytpa 命令，支持游戏内配置。在 DeepSeek（AI）的帮助下完成。",
+	"authors": [
+		"xiaoyu9430"
+	],
+	"license": "All-Rights-Reserved",
+	"icon": "assets/xy_tpa/icon.png",
+	"environment": "*",
+	"entrypoints": {
+		"main": [
+			"tpa.TpaModInitializer"
+		]
+	},
+	"depends": {
+		"fabricloader": ">=0.20.1",
+		"minecraft": "~26.3",
+		"java": ">=25",
+		"fabric-api": ">=0.166.2+26.3"
+	}
+}

@@ -1,0 +1,12 @@
+// 根工程只做模块编排，不放 Java 代码。
+//
+// 每个 Minecraft 版本线一个模块（Fabric/XyTpa26.2、Fabric/XyTpa26.3……），
+// 模块的 minecraft / loader / fabric-api 版本都写在该模块的 build.gradle 里。
+//
+// 常用命令：
+//   ./gradlew build                 构建全部模块
+//   ./gradlew :Fabric:XyTpa26.2:build      只构建 26.2
+//   ./gradlew :Fabric:XyTpa26.2:runServer  启动 26.2 的测试服务端
+//
+// 新增版本线：在对应加载器目录下复制模块目录 -> 改模块 build.gradle 里的版本与 version 字段
+//             -> 在 settings.gradle 里 include 新模块 -> 构建。

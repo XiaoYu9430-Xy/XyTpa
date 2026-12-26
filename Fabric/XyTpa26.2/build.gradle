@@ -1,0 +1,75 @@
+plugins {
+	// loom 版本由根 gradle.properties 的 loom_version 统一指定：
+	// 同一个 Gradle 构建里所有模块只能共用一个 loom 版本。
+	id 'net.fabricmc.fabric-loom'
+	id 'maven-publish'
+}
+
+// ===== 版本锚点：本模块固定为 Minecraft 26.2 =====
+// 26.3 及以后：把整个 XyTpa26.2 目录复制为 XyTpa26.3，
+// 只改下面这四个值（以及 version），再到根 settings.gradle 里 include 新模块。
+// 两个模块各自独立编译、各自产出 jar，互不影响。
+def minecraftVersion = '26.2'
+def loaderVersion = '0.20.1'
+def fabricApiVersion = '0.161.0+26.2'
+
+group = 'com.xiaoyu.xy_tpa'
+version = '1.0.4+26.2-fabric'
+
+// 产物名跟 mod id 一致：Fabric/XyTpa26.2/build/libs/xy_tpa-<version>.jar
+base {
+	archivesName = "xy_tpa"
+}
+
+loom {
+	// 纯服务端逻辑：没有客户端专用代码，不需要拆分 source set
+	mods {
+		"xy_tpa" {
+			sourceSet sourceSets.main
+		}
+	}
+}
+
+dependencies {
+	// 版本硬编码在本模块里，避免和 26.3 模块互相牵连
+	minecraft "com.mojang:minecraft:${minecraftVersion}"
+	implementation "net.fabricmc:fabric-loader:${loaderVersion}"
+
+	// Fabric API：命令注册、生命周期事件、玩家死亡事件都要用
+	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+}
+
+processResources {
+	def modVersion = project.version
+	inputs.property "version", modVersion
+
+	filesMatching("fabric.mod.json") {
+		expand "version": modVersion
+	}
+}
+
+tasks.withType(JavaCompile).configureEach {
+	it.options.release = 25
+}
+
+java {
+	withSourcesJar()
+}
+
+jar {
+	// 许可证文件放在仓库根目录，产物里改名为 LICENSE_xy_tpa
+	def archiveBase = base.archivesName.get()
+	inputs.property "archiveBase", archiveBase
+
+	from(rootProject.file("LICENSE")) {
+		rename { "${it}_$archiveBase" }
+	}
+}
+
+publishing {
+	publications {
+		create("mavenJava", MavenPublication) {
+			from components.java
+		}
+	}
+}

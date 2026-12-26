@@ -1,0 +1,31 @@
+pluginManagement {
+	repositories {
+		maven {
+			name = 'Fabric'
+			url = 'https://maven.fabricmc.net/'
+		}
+		mavenCentral()
+		gradlePluginPortal()
+	}
+	plugins {
+		// loom 版本统一在这里定，所有模块共用
+		id 'net.fabricmc.fabric-loom' version "${loom_version}"
+	}
+}
+
+// 工程名与 mod id 保持一致
+rootProject.name = 'xy_tpa'
+
+// 每个 Minecraft 版本线一个模块，按加载器放在对应目录下，各自独立构建：
+//   全部构建：      ./gradlew build
+//   只构建 26.2：   ./gradlew :Fabric:XyTpa26.2:build
+//   只启动 26.2：   ./gradlew :Fabric:XyTpa26.2:runServer
+//   只构建 26.3：   ./gradlew :Fabric:XyTpa26.3:build
+//   只启动 26.3：   ./gradlew :Fabric:XyTpa26.3:runServer
+//   只构建 26.4：   ./gradlew :Fabric:XyTpa26.4:build
+//   只启动 26.4：   ./gradlew :Fabric:XyTpa26.4:runServer
+// 新增版本线：复制最近的模块目录，改它自己的 build.gradle，
+// 然后在这里加一行 include 'Fabric:XyTpaX.Y'，各模块互不影响。
+include 'Fabric:XyTpa26.2'
+include 'Fabric:XyTpa26.3'
+include 'Fabric:XyTpa26.4'
