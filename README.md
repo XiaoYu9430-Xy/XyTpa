@@ -17,10 +17,10 @@ A chat-first teleport mod for Minecraft: TPA requests, homes, shared landmarks, 
 
 | Platform | Minecraft | File | Dependency |
 |---|---|---|---|
-| Fabric | 26.2 | `xy_tpa-1.0.4+26.2-fabric.jar` | Fabric API ≥ 0.161.0+26.2 |
-| Fabric | 26.3 | `xy_tpa-1.0.4+26.3-fabric.jar` | Fabric API ≥ 0.166.2+26.3 |
-| Fabric | 26.4 | `xy_tpa-1.0.4+26.4-fabric.jar` | Fabric API ≥ 0.169.2+26.4 |
-| NeoForge | 1.21.1 | `xy_tpa-1.0.4+1.21.1-neoforge.jar` | NeoForge 21.1.249+ |
+| Fabric | 26.2 | `xy_tpa-1.0.5+26.2-fabric.jar` | Fabric API ≥ 0.161.0+26.2 |
+| Fabric | 26.3 | `xy_tpa-1.0.5+26.3-fabric.jar` | Fabric API ≥ 0.166.2+26.3 |
+| Fabric | 26.4 | `xy_tpa-1.0.5+26.4-fabric.jar` | Fabric API ≥ 0.169.2+26.4 |
+| NeoForge | 1.21.1 | `xy_tpa-1.0.5+1.21.1-neoforge.jar` | NeoForge 21.1.249+ |
 
 Fabric requires Fabric Loader 0.20.1+ and Java 25; NeoForge 1.21.1 requires Java 21.
 

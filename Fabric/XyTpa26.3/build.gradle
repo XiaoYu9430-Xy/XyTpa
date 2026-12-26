@@ -16,7 +16,7 @@ def fabricApiVersion = '0.166.2+26.3'
 
 group = 'com.xiaoyu.xy_tpa'
 // 带上 +26.3，产物名和 26.2 那条线区分开（Fabric 的 version 允许 build metadata）
-version = '1.0.4+26.3-fabric'
+version = '1.0.5+26.3-fabric'
 
 // 产物名跟 mod id 一致：Fabric/XyTpa26.3/build/libs/xy_tpa-<version>.jar
 base {

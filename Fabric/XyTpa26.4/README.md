@@ -2,8 +2,8 @@
 
 聊天栏传送模组：TPA、家、地标、返回与死亡点。
 
-- 版本：`1.0.4+26.4-fabric`
-- 产物：`build/libs/xy_tpa-1.0.4+26.4-fabric.jar`
+- 版本：`1.0.5+26.4-fabric`
+- 产物：`build/libs/xy_tpa-1.0.5+26.4-fabric.jar`
 - 依赖：Fabric Loader 0.20.1+，Fabric API ≥ 0.169.2+26.4，Java 25
 - 入口：`tpa.TpaModInitializer`
 

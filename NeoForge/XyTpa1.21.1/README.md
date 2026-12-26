@@ -2,8 +2,8 @@
 
 聊天栏传送模组：TPA、家、地标、返回与死亡点。
 
-- 版本：`1.0.4+1.21.1-neoforge`
-- 产物：`build/libs/xy_tpa-1.0.4+1.21.1-neoforge.jar`
+- 版本：`1.0.5+1.21.1-neoforge`
+- 产物：`build/libs/xy_tpa-1.0.5+1.21.1-neoforge.jar`
 - 依赖：Minecraft 1.21.1、NeoForge 21.1.249+、Java 21
 - 入口：`tpa.XyTpa`
 

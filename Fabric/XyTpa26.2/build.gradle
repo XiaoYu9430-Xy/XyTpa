@@ -14,7 +14,7 @@ def loaderVersion = '0.20.1'
 def fabricApiVersion = '0.161.0+26.2'
 
 group = 'com.xiaoyu.xy_tpa'
-version = '1.0.4+26.2-fabric'
+version = '1.0.5+26.2-fabric'
 
 // 产物名跟 mod id 一致：Fabric/XyTpa26.2/build/libs/xy_tpa-<version>.jar
 base {

@@ -1,3 +1,9 @@
+## 1.0.5 (Fabric 26.2 / 26.3 / 26.4, NeoForge 1.21.1) — 2026-12-26
+
+- Switched the project to the MIT License (open source) and added the source code link to the documentation.
+- No gameplay or behavior changes.
+- Versions: `1.0.5+26.2-fabric`, `1.0.5+26.3-fabric`, `1.0.5+26.4-fabric`, `1.0.5+1.21.1-neoforge`.
+
 ## 1.0.4 (Fabric 26.2 / 26.3 / 26.4, NeoForge 1.21.1) — 2026-12-24
 
 **Changes over 1.0.3 — use 1.0.4 or newer.**
