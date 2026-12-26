@@ -7,7 +7,7 @@
 	"authors": [
 		"xiaoyu9430"
 	],
-	"license": "All-Rights-Reserved",
+	"license": "MIT",
 	"icon": "assets/xy_tpa/icon.png",
 	"environment": "*",
 	"entrypoints": {

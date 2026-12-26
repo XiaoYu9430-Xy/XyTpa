@@ -32,4 +32,8 @@ XyTpa is a chat-first teleport mod for multiplayer Minecraft **26.2, 26.3 and 26
 
 This mod was developed with the help of DeepSeek (AI). Code, documentation, and text were drafted with AI assistance, and the author reviewed and tested the result before release.
 
+## License
+
+Open source under the MIT License. Source code: https://github.com/XiaoYu9430-Xy/XyTpa
+
 XyTpa adds no blocks or items.

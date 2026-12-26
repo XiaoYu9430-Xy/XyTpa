@@ -60,4 +60,8 @@ All commands start with `/xytpa`; run `/xytpa` or `/xytpa help` to see the in-ga
 
 This mod was developed with the help of DeepSeek (AI). Code, documentation, and text were drafted with AI assistance, and the author reviewed and tested the result before release.
 
+## License
+
+Open source under the [MIT License](LICENSE). Source code: https://github.com/XiaoYu9430-Xy/XyTpa
+
 Author: xiaoyu9430

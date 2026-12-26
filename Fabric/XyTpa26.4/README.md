@@ -20,6 +20,8 @@
 
 AI 协助说明：本模组在 DeepSeek（AI）的帮助下完成，代码、文档与文案均由 AI 协助起草，并由作者审查与测试。
 
+开源协议：MIT License（见根目录 [LICENSE](../../LICENSE)）；源码：https://github.com/XiaoYu9430-Xy/XyTpa
+
 ## 构建
 
 ```bash

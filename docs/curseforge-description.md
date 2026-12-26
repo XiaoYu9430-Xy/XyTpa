@@ -35,4 +35,8 @@ Fabric uses Loader 0.20.1+ and Java 25; NeoForge 1.21.1 uses Java 21.
 
 This mod was developed with the help of DeepSeek (AI). Code, documentation, and text were drafted with AI assistance, and the author reviewed and tested the result before release.
 
+## License
+
+Open source under the MIT License. Source code: https://github.com/XiaoYu9430-Xy/XyTpa
+
 Author: xiaoyu9430

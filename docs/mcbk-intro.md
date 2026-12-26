@@ -37,4 +37,8 @@ XyTpa 是一个聊天栏传送模组：TPA 请求、家、全服地标、返回�
 
 本模组在 DeepSeek（AI）的帮助下完成，代码、文档与文案均由 AI 协助起草，并由作者审查与测试。
 
+[h2=开源协议]
+
+本模组以 MIT 协议开源，源码：https://github.com/XiaoYu9430-Xy/XyTpa
+
 作者：xiaoyu9430
