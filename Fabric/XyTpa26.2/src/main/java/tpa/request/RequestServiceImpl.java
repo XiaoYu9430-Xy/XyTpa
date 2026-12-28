@@ -5,6 +5,7 @@ import tpa.api.RequestService;
 import tpa.config.TpaConfig;
 import tpa.data.RequestStore;
 import tpa.data.model.TpaRequest;
+import tpa.util.MonotonicClock;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -38,7 +39,7 @@ public class RequestServiceImpl implements RequestService {
    @Override
    public RequestCreationResult createRequest(UUID requester, UUID target, boolean isTpaHere, String requestId) {
       TpaConfig current = this.config.get();
-      long now = System.currentTimeMillis();
+      long now = MonotonicClock.nowMillis();
       this.removeExpired(now, current);
 
       if (current.requestCooldownSeconds > 0) {
@@ -91,7 +92,7 @@ public class RequestServiceImpl implements RequestService {
       if (last == null) {
          return 0;
       }
-      long remainingMillis = last + current.requestCooldownSeconds * 1000L - System.currentTimeMillis();
+      long remainingMillis = last + current.requestCooldownSeconds * 1000L - MonotonicClock.nowMillis();
       if (remainingMillis <= 0) {
          return 0;
       }
@@ -117,7 +118,7 @@ public class RequestServiceImpl implements RequestService {
       if (request == null) {
          return null;
       }
-      if (this.isExpired(request, System.currentTimeMillis(),
+      if (this.isExpired(request, MonotonicClock.nowMillis(),
          this.config.get().requestTimeoutSeconds * 1000L)) {
          this.store.remove(requestId);
          return null;
@@ -129,7 +130,7 @@ public class RequestServiceImpl implements RequestService {
    @Override
    public TpaRequest getLatestRequestForTarget(UUID target) {
       TpaRequest latest = null;
-      long now = System.currentTimeMillis();
+      long now = MonotonicClock.nowMillis();
       long timeoutMillis = this.config.get().requestTimeoutSeconds * 1000L;
       for (TpaRequest request : this.store.values()) {
          if (!request.target.equals(target) || this.isExpired(request, now, timeoutMillis)) {
@@ -151,16 +152,16 @@ public class RequestServiceImpl implements RequestService {
 
    @Override
    public TpaRequest claimRequest(String requestId) {
-      TpaRequest request = this.store.get(requestId);
+      // 直接原子地移除，保证同一个请求只能被一个调用方取走
+      TpaRequest request = this.store.remove(requestId);
       if (request == null) {
          return null;
       }
-      if (this.isExpired(request, System.currentTimeMillis(),
+      if (this.isExpired(request, MonotonicClock.nowMillis(),
          this.config.get().requestTimeoutSeconds * 1000L)) {
-         this.store.remove(requestId);
          return null;
       }
-      return this.store.remove(requestId);
+      return request;
    }
 
    /** 有没有需要扫描的请求；空表时让 tick 钩子直接早退。 */
@@ -176,7 +177,7 @@ public class RequestServiceImpl implements RequestService {
          return;
       }
 
-      long now = System.currentTimeMillis();
+      long now = MonotonicClock.nowMillis();
       long timeoutMillis = this.config.get().requestTimeoutSeconds * 1000L;
       List<String> expired = new ArrayList<>();
       for (TpaRequest request : this.store.values()) {
@@ -195,6 +196,18 @@ public class RequestServiceImpl implements RequestService {
    public void clear() {
       this.store.clear();
       this.lastRequestAt.clear();
+   }
+
+   /** 玩家退出时只清理已过期的请求冷却记录；未过期的保留，避免退服重进绕过冷却。 */
+   @Override
+   public void clearRequesterState(UUID requester) {
+      if (requester == null) {
+         return;
+      }
+      long now = MonotonicClock.nowMillis();
+      long cooldownMillis = (long)this.config.get().requestCooldownSeconds * 1000L;
+      this.lastRequestAt.computeIfPresent(requester,
+         (id, recorded) -> now - recorded >= cooldownMillis ? null : recorded);
    }
 
    private void removeExpired(long now, TpaConfig current) {

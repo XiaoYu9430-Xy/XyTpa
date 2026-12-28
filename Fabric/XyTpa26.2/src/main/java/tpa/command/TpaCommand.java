@@ -141,9 +141,8 @@ public class TpaCommand {
    }
 
    private int executeTpa(CommandContext<CommandSourceStack> context, boolean isTpaHere) {
-      ServerPlayer requester = context.getSource().getPlayer();
+      ServerPlayer requester = CommandSupport.playerOrNull(context.getSource());
       if (requester == null) {
-         context.getSource().sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -196,9 +195,8 @@ public class TpaCommand {
    }
 
    private int executeIgnore(CommandContext<CommandSourceStack> context) {
-      ServerPlayer player = context.getSource().getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(context.getSource());
       if (player == null) {
-         context.getSource().sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -223,9 +221,8 @@ public class TpaCommand {
    }
 
    private int executeUnignore(CommandContext<CommandSourceStack> context) {
-      ServerPlayer player = context.getSource().getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(context.getSource());
       if (player == null) {
-         context.getSource().sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -259,9 +256,8 @@ public class TpaCommand {
    }
 
    private int executeIgnoreList(CommandSourceStack source) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -280,9 +276,8 @@ public class TpaCommand {
    }
 
    private int acceptLatest(CommandSourceStack source) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -296,9 +291,8 @@ public class TpaCommand {
    }
 
    private int rejectLatest(CommandSourceStack source) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -312,9 +306,8 @@ public class TpaCommand {
    }
 
    private int executeAccept(CommandSourceStack source, String requestId) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -401,9 +394,8 @@ public class TpaCommand {
    }
 
    private int executeReject(CommandSourceStack source, String requestId) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -481,7 +473,7 @@ public class TpaCommand {
             new String[]{Translations.tr(player, "tpamod.help.usage.save"), "/xytpa set save", "tpamod.help.hover.save"});
       }
 
-      Messages.send(player, ChatComponents.gray(Messages.tr(player, "tpamod.help.hint")));
+      Messages.send(player, ChatComponents.gray(Translations.tr(player, "tpamod.help.hint")));
       return 1;
    }
 

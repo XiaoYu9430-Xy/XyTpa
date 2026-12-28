@@ -1,5 +1,7 @@
 package tpa.api;
 
+import java.util.UUID;
+
 public interface TeleportService {
    /**
      * 将玩家传送到指定世界的坐标。
@@ -12,4 +14,7 @@ public interface TeleportService {
 
    void teleport(PlayerView player, String worldId, double x, double y, double z, float yaw, float pitch,
                  TeleportMode mode, TeleportOptions options, TeleportCallback callback);
+
+   /** 玩家退出时清理其传送冷却记录。 */
+   void clearPlayerState(UUID playerId);
 }

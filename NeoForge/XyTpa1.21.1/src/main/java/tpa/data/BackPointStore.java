@@ -13,13 +13,13 @@ import tpa.data.storage.SaveTracker;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class BackPointStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("xy_tpa");
-   private final Map<UUID, BackPoint> preTeleports = new HashMap<>();
+   private final Map<UUID, BackPoint> preTeleports = new ConcurrentHashMap<>();
    private final Gson gson = new Gson();
    private final SaveTracker saveTracker = new SaveTracker();
    private Path preTeleportPath;
@@ -215,6 +215,9 @@ public class BackPointStore {
          if (loaded == null) {
             return this.handleCorrupt("不是预期的 JSON 对象", null);
          }
+         if (hasNullEntry(loaded)) {
+            return this.handleCorrupt("包含空值", null);
+         }
 
          this.preTeleports.clear();
          this.preTeleports.putAll(loaded);
@@ -225,6 +228,15 @@ public class BackPointStore {
       } catch (Exception e) {
          return this.handleCorrupt("解析失败", e);
       }
+   }
+
+   private static boolean hasNullEntry(Map<UUID, BackPoint> map) {
+      for (Map.Entry<UUID, BackPoint> entry : map.entrySet()) {
+         if (entry.getKey() == null || entry.getValue() == null) {
+            return true;
+         }
+      }
+      return false;
    }
 
    private boolean handleCorrupt(String problem, Exception error) {

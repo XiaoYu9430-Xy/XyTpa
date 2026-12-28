@@ -15,7 +15,8 @@ public final class PlayerDeathListener {
    private PlayerDeathListener() {
    }
 
-   public static void register(BackService backService, Consumer<UUID> cancelPendingTeleport) {
+   public static void register(BackService backService, Consumer<UUID> cancelPendingTeleport,
+                               Consumer<UUID> clearPlayerState) {
       ServerLivingEntityEvents.AFTER_DEATH.register((entity, damageSource) -> {
          if (entity instanceof ServerPlayer player) {
             UUID playerId = player.getUUID();
@@ -27,7 +28,7 @@ public final class PlayerDeathListener {
 
       ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
          UUID playerId = handler.player.getUUID();
-         server.execute(() -> cancelPendingTeleport.accept(playerId));
+         server.execute(() -> clearPlayerState.accept(playerId));
       });
 
       ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {

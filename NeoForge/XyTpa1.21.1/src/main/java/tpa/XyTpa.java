@@ -35,7 +35,7 @@ public class XyTpa {
                     services.configLoader()
                 ).register(event.getDispatcher()));
 
-            PlayerDeathListener.register(services.backService(), services::cancelPendingTeleport);
+            PlayerDeathListener.register(services.backService(), services::cancelPendingTeleport, services::clearPlayerState);
             ServerLifecycleListener.register(services);
 
             LOGGER.info("TPA Mod (MC {}) 初始化完成！", TpaServices.mcVersion());

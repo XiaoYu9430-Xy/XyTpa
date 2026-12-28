@@ -292,6 +292,9 @@ public class LandmarkStore {
          if (loaded == null) {
             return this.handleCorrupt("不是预期的 JSON 对象", null);
          }
+         if (hasNullEntry(loaded)) {
+            return this.handleCorrupt("包含空值", null);
+         }
 
          this.landmarks.clear();
          this.landmarks.putAll(loaded);

@@ -221,7 +221,7 @@ public class HomeStore {
          }
       }
 
-      return new Relocation(target, loaded);
+      return new Relocation(target, toConcurrent(loaded));
    }
 
 
@@ -242,13 +242,22 @@ public class HomeStore {
 
    /** 提交 prepareRelocation 的结果。 */
    public void applyRelocation(Relocation relocation) {
-      Map<UUID, Map<String, Home>> snapshot = new ConcurrentHashMap<>(relocation.homes);
+      Map<UUID, Map<String, Home>> snapshot = toConcurrent(relocation.homes);
       this.homes.clear();
       this.homes.putAll(snapshot);
       this.savePath = relocation.path;
       this.writeBlocked = false;
       this.loadFailure = LoadFailure.NONE;
       this.saveTracker.reset();
+   }
+
+   /** Gson 反序列化出来的是 LinkedHashMap，统一重建为可并发读写的嵌套 Map。 */
+   private static Map<UUID, Map<String, Home>> toConcurrent(Map<UUID, Map<String, Home>> loaded) {
+      Map<UUID, Map<String, Home>> result = new ConcurrentHashMap<>();
+      for (Map.Entry<UUID, Map<String, Home>> entry : loaded.entrySet()) {
+         result.put(entry.getKey(), new ConcurrentHashMap<>(entry.getValue()));
+      }
+      return result;
    }
 
    public boolean load() {
@@ -286,9 +295,12 @@ public class HomeStore {
          if (loaded == null) {
             return this.handleCorrupt("不是预期的 JSON 对象", null);
          }
+         if (hasNullEntry(loaded)) {
+            return this.handleCorrupt("含空条目", null);
+         }
 
          this.homes.clear();
-         this.homes.putAll(loaded);
+         this.homes.putAll(toConcurrent(loaded));
          this.writeBlocked = false;
          this.loadFailure = LoadFailure.NONE;
          this.saveTracker.reset();

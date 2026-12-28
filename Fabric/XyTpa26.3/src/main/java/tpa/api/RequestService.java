@@ -36,4 +36,7 @@ public interface RequestService {
 
    /** 清空全部待处理请求（关服时做生命周期清理）。 */
    void clear();
+
+   /** 玩家退出时清理其请求冷却记录。 */
+   void clearRequesterState(UUID requester);
 }

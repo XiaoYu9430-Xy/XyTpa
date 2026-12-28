@@ -4,11 +4,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import net.minecraft.server.level.ServerPlayer;
-import tpa.adapter.ServerPlayerAdapter;
 import tpa.api.BackService;
 import tpa.api.PlayerView;
-import tpa.chat.ChatComponents;
 
 import java.util.function.Function;
 
@@ -48,13 +45,11 @@ public class BackCommand {
    }
 
    private int execute(CommandContext<CommandSourceStack> context, Function<PlayerView, Boolean> action) {
-      ServerPlayer player = context.getSource().getPlayer();
-      if (player == null) {
-         context.getSource().sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(context.getSource());
+      if (wrapped == null) {
          return 0;
       }
 
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return action.apply(wrapped) ? 1 : 0;
    }
 }

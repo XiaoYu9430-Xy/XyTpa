@@ -12,10 +12,10 @@ import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
 import tpa.api.HomeService;
 import tpa.api.PlayerView;
-import tpa.chat.ChatButtons;
 import tpa.chat.ChatClickCommands;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
+import tpa.chat.Translations;
 
 import java.util.List;
 
@@ -26,8 +26,8 @@ import java.util.List;
 public class HomeCommand {
    private final HomeService homeService;
 
-   public final SuggestionProvider<CommandSourceStack> homeSuggestions;
-   public final SuggestionProvider<CommandSourceStack> homeSuggestionsWithDefault;
+   private final SuggestionProvider<CommandSourceStack> homeSuggestions;
+   private final SuggestionProvider<CommandSourceStack> homeSuggestionsWithDefault;
 
    public HomeCommand(HomeService homeService) {
       this.homeService = homeService;
@@ -102,43 +102,33 @@ public class HomeCommand {
    }
 
    private int executeHome(CommandSourceStack source, String homeName) {
-      ServerPlayer player = source.getPlayer();
-      if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(source);
+      if (wrapped == null) {
          return 0;
       }
-
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return this.homeService.teleportHome(wrapped, homeName) ? 1 : 0;
    }
 
    private int executeSetHome(CommandSourceStack source, String homeName) {
-      ServerPlayer player = source.getPlayer();
-      if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(source);
+      if (wrapped == null) {
          return 0;
       }
-
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return this.homeService.setHome(wrapped, homeName) ? 1 : 0;
    }
 
    private int executeDelHome(CommandSourceStack source, String homeName) {
-      ServerPlayer player = source.getPlayer();
-      if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(source);
+      if (wrapped == null) {
          return 0;
       }
-
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return this.homeService.deleteHome(wrapped, homeName) ? 1 : 0;
    }
 
    /** 标题 + 可点击的家名列表 + 提示。 */
    private int executeListHomes(CommandSourceStack source) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -151,21 +141,10 @@ public class HomeCommand {
 
       int maxHomes = this.homeService.getMaxHomesPerPlayer();
       MutableComponent title = Component.literal("")
-         .append(ChatComponents.text(Messages.tr(player, "tpamod.homes.title"), ChatFormatting.GOLD))
+         .append(ChatComponents.text(Translations.tr(player, "tpamod.homes.title"), ChatFormatting.GOLD))
          .append(Component.literal(" " + homes.size() + "/" + maxHomes).withStyle(ChatFormatting.GRAY));
       Messages.send(player, title);
-
-      MutableComponent line = Component.literal("");
-      for (int i = 0; i < homes.size(); i++) {
-         String home = homes.get(i);
-         if (i > 0) {
-            line.append(Component.literal(" "));
-         }
-
-         line.append(ChatButtons.runChip(player, home, ChatClickCommands.home(home), "tpamod.homes.chip_hover", home));
-      }
-
-      Messages.send(player, line);
+      Messages.send(player, ChatComponents.nameChips(player, homes, "tpamod.homes.chip_hover", ChatClickCommands::home));
       wrapped.sendMessage("tpamod.homes.hint");
       return 1;
    }

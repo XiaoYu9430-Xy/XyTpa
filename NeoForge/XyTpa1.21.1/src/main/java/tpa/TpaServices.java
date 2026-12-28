@@ -18,6 +18,7 @@ import tpa.api.TeleportService;
 import tpa.chat.Messages;
 import tpa.chat.Translations;
 import tpa.config.ConfigLoader;
+import tpa.config.DataPaths;
 import tpa.data.BackPointStore;
 import tpa.data.DeathPointStore;
 import tpa.data.HomeStore;
@@ -37,7 +38,6 @@ import tpa.teleport.TeleportCountdownService;
 import tpa.teleport.TeleportServiceImpl;
 
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -48,7 +48,7 @@ import java.util.UUID;
 public final class TpaServices {
    public static final Logger LOGGER = LoggerFactory.getLogger("xy_tpa");
    public static final Path CONFIG_DIR = FMLPaths.CONFIGDIR.get().resolve("tpamod");
-   public static final Path CONFIG_PATH = CONFIG_DIR.resolve("tpa_config.json");
+   private static final Path CONFIG_PATH = CONFIG_DIR.resolve("tpa_config.json");
    private static final String MIGRATION_MARKER_PREFIX = ".legacy-data-migrated-";
 
    private static TpaServices instance;
@@ -102,9 +102,9 @@ public final class TpaServices {
 
    public void onServerStarted(MinecraftServer server) {
       this.server = server;
-      // 先等上一轮异步写入完成，再读盘
-      if (!AsyncSaver.flushUntilDone("服务端启动")) {
-         LOGGER.warn("服务端启动时等待上一轮异步保存失败，继续启动");
+      // 先等上一轮异步写入完成，再读盘；最多等 30 秒，避免坏盘卡死启动
+      if (!AsyncSaver.flushUntilDone("服务端启动", 30_000L)) {
+         LOGGER.warn("服务端启动时等待上一轮异步保存失败或超时，继续启动");
       }
       // 每次启动都按磁盘配置重新加载
       boolean reloaded = this.configLoader.reload();
@@ -150,10 +150,17 @@ public final class TpaServices {
 
       Path homesDefault = worldData.resolve("homes.json");
       Path landmarksDefault = worldData.resolve("landmarks.json");
-      Path homesPath = configUsable ? resolveDataPath(homesConfigured, homes.path()) : homes.path();
+      Path homesPath = configUsable
+         ? resolveDataPath(homesConfigured, homes.path(), worldData, "homes.json")
+         : homes.path();
       Path landmarksPath = configUsable
-         ? resolveDataPath(landmarksConfigured, landmarks.path())
+         ? resolveDataPath(landmarksConfigured, landmarks.path(), worldData, "landmarks.json")
          : landmarks.path();
+      if (configUsable && homesPath.equals(landmarksPath)) {
+         LOGGER.warn("家与地标数据路径相同，均改用默认路径: {}", homesPath);
+         homesPath = homesDefault;
+         landmarksPath = landmarksDefault;
+      }
       List<String> relocationFailures = new ArrayList<>();
       if (!this.homeService.relocate(homesPath, homesDefault)) {
          relocationFailures.add(describeRelocationFailure("家数据", homesPath, this.homeService.loadFailure()));
@@ -218,11 +225,12 @@ public final class TpaServices {
       if (!homesSaved || !landmarksSaved || !deathSaved || !preferencesSaved) {
          LOGGER.error("关服最终保存未全部成功: homes={}, landmarks={}, death/pre={}, preferences={}",
             homesSaved, landmarksSaved, deathSaved, preferencesSaved);
+      } else {
+         LOGGER.info("TPA Mod 数据已保存");
       }
       this.teleportCountdownService.clear();
       this.requestService.clear();
       this.mainThreadTasks.clear();
-      LOGGER.info("TPA Mod 数据已保存");
    }
 
    private void runOnMainThread(Runnable task) {
@@ -232,6 +240,16 @@ public final class TpaServices {
    /** 取消该玩家未完成的传送倒计时。 */
    public void cancelPendingTeleport(UUID playerId) {
       this.teleportCountdownService.cancel(playerId);
+   }
+
+   /** 玩家退出时清理倒计时、请求冷却与传送冷却记录。 */
+   public void clearPlayerState(UUID playerId) {
+      this.teleportCountdownService.cancel(playerId);
+      this.requestService.clearRequesterState(playerId);
+      TeleportService service = this.teleportService;
+      if (service != null) {
+         service.clearPlayerState(playerId);
+      }
    }
 
    public ConfigLoader configLoader() {
@@ -272,18 +290,21 @@ public final class TpaServices {
       return player == null ? null : new ServerPlayerAdapter(player);
    }
 
-   /** 解析数据文件的实际路径；配置留空时用默认路径。 */
-   private static Path resolveDataPath(String configured, Path fallback) {
-      if (configured != null && !configured.isBlank()) {
-         // 相对路径按服务器工作目录解析
-         try {
-            return Path.of(configured).toAbsolutePath().normalize();
-         } catch (InvalidPathException e) {
-            LOGGER.warn("配置的数据路径无效，改用默认路径: {}", configured, e);
-         }
+   /** 解析数据文件的实际路径；配置留空时用默认路径，配置非法或越界时告警并回退。 */
+   private static Path resolveDataPath(String configured, Path fallback, Path worldData, String fileName) {
+      if (configured == null || configured.isBlank()) {
+         return fallback;
       }
-
-      return fallback;
+      Path resolved = DataPaths.resolve(worldData, configured, fileName);
+      if (resolved == null) {
+         LOGGER.warn("配置的数据路径不合法或不在允许目录内，改用默认路径: {}", configured);
+         return fallback;
+      }
+      if (DataPaths.isReserved(worldData, resolved, CONFIG_PATH)) {
+         LOGGER.warn("配置的数据路径指向保留文件，改用默认路径: {}", configured);
+         return fallback;
+      }
+      return resolved;
    }
 
    private static Path legacyOrDefault(String fileName, Path worldData) {
@@ -314,7 +335,7 @@ public final class TpaServices {
       }
 
       Path legacy = CONFIG_DIR.resolve(fileName);
-      Path marker = worldData.resolve(MIGRATION_MARKER_PREFIX + fileName);
+      Path marker = CONFIG_DIR.resolve(MIGRATION_MARKER_PREFIX + fileName);
       if (Files.exists(marker)) {
          return new MigrationOutcome(target);
       }

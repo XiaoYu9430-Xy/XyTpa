@@ -4,13 +4,17 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
+import tpa.util.NameValidator;
+
+import java.util.List;
+import java.util.function.Function;
 
 /**
  * 消息组件与点击按钮的统一构造。
  */
 public final class ChatComponents {
    /** 控制台 / 命令方块执行"只允许玩家"的命令时的统一提示（控制台没有客户端语言，所以中英双语写死）。 */
-   public static final String PLAYER_ONLY_TEXT = "只有玩家可以使用这个命令（Only players can use this command）";
+   private static final String PLAYER_ONLY_TEXT = "只有玩家可以使用这个命令（Only players can use this command）";
 
    private ChatComponents() {
    }
@@ -33,6 +37,25 @@ public final class ChatComponents {
    /** 帮助页分组标题（金色），单独一行。 */
    public static Component helpHeader(ServerPlayer player, String titleKey) {
       return text(Translations.tr(player, titleKey), ChatFormatting.GOLD);
+   }
+
+   /** 一行可点击名字列表；手改数据文件带出的非法名字只显示灰色文本，不生成可点击按钮。 */
+   public static Component nameChips(ServerPlayer player, List<String> names, String hoverKey,
+                                     Function<String, String> clickCommand) {
+      MutableComponent line = Component.literal("");
+      for (int i = 0; i < names.size(); i++) {
+         String name = names.get(i);
+         if (i > 0) {
+            line.append(Component.literal(" "));
+         }
+
+         if (NameValidator.isValid(name)) {
+            line.append(ChatButtons.runChip(player, name, clickCommand.apply(name), hoverKey, name));
+         } else {
+            line.append(gray(name));
+         }
+      }
+      return line;
    }
 
    /** 帮助页一行：灰色编号 + 可点击命令块，悬停显示说明与点击提示。 */

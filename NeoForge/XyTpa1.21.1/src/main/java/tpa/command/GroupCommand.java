@@ -46,12 +46,12 @@ public class GroupCommand {
          .then(this.landmarkCommand.setSubcommand())
          .then(
             Commands.literal("reload")
-               .requires(source -> source.hasPermission(4))
+               .requires(CommandSupport.REQUIRES_OWNERS)
                .executes(context -> runReload(context))
          )
          .then(
             Commands.literal("save")
-               .requires(source -> source.hasPermission(4))
+               .requires(CommandSupport.REQUIRES_OWNERS)
                .executes(context -> runSave(context))
          );
    }

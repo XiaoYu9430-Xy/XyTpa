@@ -138,7 +138,7 @@
   "tpamod.command.config_unavailable": "配置文件无法读取，未做任何修改",
   "tpamod.command.config_write_failed": "写入配置文件失败，未做任何修改",
   "tpamod.command.config_reload_failed": "重新载入失败，未做任何修改：%s",
-  "tpamod.help.console_admin": "管理：/xytpa set landmark <名称> · /xytpa del landmark <名称> · /xytpa set reload · /xytpa set save · /xytpa config help",
+  "tpamod.help.console_admin": "管理：/xytpa set landmark <名称> · /xytpa del landmark <名称> · /xytpa set reload · /xytpa set save · /xytpa config <配置项> <值>",
   "tpamod.help.group_tpa": "玩家传送相关",
   "tpamod.help.group_home": "家相关",
   "tpamod.help.group_landmark": "地标相关",

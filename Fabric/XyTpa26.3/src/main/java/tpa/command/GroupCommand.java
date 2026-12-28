@@ -1,7 +1,5 @@
 package tpa.command;
 
-import net.minecraft.server.permissions.Permission.HasCommandLevel;
-import net.minecraft.server.permissions.PermissionLevel;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import net.minecraft.commands.CommandSourceStack;
@@ -48,12 +46,12 @@ public class GroupCommand {
          .then(this.landmarkCommand.setSubcommand())
          .then(
             Commands.literal("reload")
-               .requires(source -> source.permissions().hasPermission(new HasCommandLevel(PermissionLevel.OWNERS)))
+               .requires(CommandSupport.REQUIRES_OWNERS)
                .executes(context -> runReload(context))
          )
          .then(
             Commands.literal("save")
-               .requires(source -> source.permissions().hasPermission(new HasCommandLevel(PermissionLevel.OWNERS)))
+               .requires(CommandSupport.REQUIRES_OWNERS)
                .executes(context -> runSave(context))
          );
    }

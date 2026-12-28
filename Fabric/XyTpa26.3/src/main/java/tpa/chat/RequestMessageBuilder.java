@@ -18,20 +18,20 @@ public final class RequestMessageBuilder {
       String actionKey = isTpaHere ? "tpamod.tpa.message.tpahere" : "tpamod.tpa.message.tpa";
       String action;
       try {
-         action = String.format(Messages.tr(target, actionKey), requesterName);
+         action = String.format(Translations.tr(target, actionKey), requesterName);
       } catch (Exception e) {
-         action = requesterName + " " + Messages.tr(target, actionKey);
+         action = requesterName + " " + Translations.tr(target, actionKey);
       }
 
       return Component.literal("")
          .append(Component.literal(action).withStyle(ChatFormatting.YELLOW))
          .append(Component.literal("  "))
-         .append(ChatButtons.runButton(Messages.tr(target, "tpamod.tpa.button.accept"), ChatFormatting.GREEN,
-            ChatClickCommands.tpAccept(requestId), Messages.tr(target, "tpamod.tpa.button.accept.hover")))
+         .append(ChatButtons.runButton(Translations.tr(target, "tpamod.tpa.button.accept"), ChatFormatting.GREEN,
+            ChatClickCommands.tpAccept(requestId), Translations.tr(target, "tpamod.tpa.button.accept.hover")))
          .append(Component.literal(" "))
-         .append(ChatButtons.runButton(Messages.tr(target, "tpamod.tpa.button.reject"), ChatFormatting.RED,
-            ChatClickCommands.tpReject(requestId), Messages.tr(target, "tpamod.tpa.button.reject.hover")))
+         .append(ChatButtons.runButton(Translations.tr(target, "tpamod.tpa.button.reject"), ChatFormatting.RED,
+            ChatClickCommands.tpReject(requestId), Translations.tr(target, "tpamod.tpa.button.reject.hover")))
          .append(Component.literal("  "))
-         .append(ChatComponents.gray(Messages.tr(target, "tpamod.tpa.valid_for", timeoutSeconds)));
+         .append(ChatComponents.gray(Translations.tr(target, "tpamod.tpa.valid_for", timeoutSeconds)));
    }
 }

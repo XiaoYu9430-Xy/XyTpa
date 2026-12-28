@@ -11,12 +11,12 @@ import java.util.Locale;
  */
 public final class NameValidator {
    /** 名称最大长度（按字符计，16 个汉字完全够用）。 */
-   public static final int MAX_LENGTH = 16;
+   private static final int MAX_LENGTH = 16;
 
    /** 不允许出现在名字里的字符：颜色码、格式化符号、路径符号等。 */
    private static final String ILLEGAL_CHARS = "§&%$#@!*(){}[]|\\;:'\"<>?/`~";
 
-   private static final Collator COLLATOR = createCollator();
+   private static final ThreadLocal<Collator> COLLATOR = ThreadLocal.withInitial(NameValidator::createCollator);
 
    private NameValidator() {
    }
@@ -60,7 +60,7 @@ public final class NameValidator {
    /** 把一组名字按中文拼音顺序排好（英文大小写不敏感）。 */
    public static List<String> sorted(Collection<String> names) {
       List<String> list = new ArrayList<>(names);
-      list.sort(COLLATOR);
+      list.sort(COLLATOR.get());
       return list;
    }
 }

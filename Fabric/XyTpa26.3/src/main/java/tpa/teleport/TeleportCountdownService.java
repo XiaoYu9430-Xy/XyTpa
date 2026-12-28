@@ -5,6 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tpa.chat.Messages;
+import tpa.config.ConfigLoader;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -33,7 +34,7 @@ public final class TeleportCountdownService {
 
    /** 开始倒计时；取消时执行 onCancel（用于释放预占的冷却）。 */
    public void start(ServerPlayer player, int seconds, Runnable onComplete, Runnable onCancel) {
-      int secondsClamped = Math.max(1, Math.min(seconds, 10));
+      int secondsClamped = Math.max(1, Math.min(seconds, ConfigLoader.MAX_WARMUP));
       UUID playerId = player.getUUID();
       Countdown countdown = new Countdown(secondsClamped * 20, secondsClamped, onComplete, onCancel);
       this.countdowns.put(playerId, countdown);

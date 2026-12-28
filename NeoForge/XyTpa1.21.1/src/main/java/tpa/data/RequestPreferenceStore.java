@@ -13,14 +13,14 @@ import tpa.data.storage.SaveTracker;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** 请求偏好存储：主线程序列化，后台线程写入。 */
 public class RequestPreferenceStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("xy_tpa");
-   private final Map<UUID, PlayerRequestPreferences> preferences = new HashMap<>();
+   private final Map<UUID, PlayerRequestPreferences> preferences = new ConcurrentHashMap<>();
    private final Gson gson = new Gson();
    private final SaveTracker saveTracker = new SaveTracker();
    private Path path;
@@ -212,9 +212,8 @@ public class RequestPreferenceStore {
                continue;
             }
             PlayerRequestPreferences value = entry.getValue();
-            if (value.ignoredPlayers == null) {
-               value.ignoredPlayers = new HashMap<>();
-            }
+            value.ignoredPlayers = value.ignoredPlayers == null
+               ? new ConcurrentHashMap<>() : new ConcurrentHashMap<>(value.ignoredPlayers);
             this.preferences.put(entry.getKey(), value);
          }
          this.writeBlocked = false;

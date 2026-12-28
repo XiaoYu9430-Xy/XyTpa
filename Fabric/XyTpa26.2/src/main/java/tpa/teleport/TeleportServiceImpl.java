@@ -223,6 +223,19 @@ public class TeleportServiceImpl implements TeleportService {
       return mode == TeleportMode.TPA || mode == TeleportMode.TPA_HERE;
    }
 
+   /** 玩家退出时只清理已过期的传送冷却记录；未过期的保留，避免退服重进绕过冷却。 */
+   @Override
+   public void clearPlayerState(UUID playerId) {
+      if (playerId == null) {
+         return;
+      }
+      long nowTicks = this.server.getTickCount();
+      this.cooldownUntil.computeIfPresent(playerId,
+         (id, until) -> until <= nowTicks ? null : until);
+      this.cooldownReservations.computeIfPresent(playerId,
+         (id, reservation) -> reservation.expiresAt <= nowTicks ? null : reservation);
+   }
+
    private boolean isOnCooldown(UUID playerId) {
       return this.isCommittedCooldown(playerId) || this.isReserved(playerId);
    }

@@ -6,6 +6,14 @@ build/
 out/
 classes/
 
+# gradle build files and CI config (kept local; committed copies stay as-is on GitHub)
+*.gradle
+gradle/
+gradlew
+gradlew.bat
+gradle.properties
+.github/
+
 # eclipse
 
 *.launch

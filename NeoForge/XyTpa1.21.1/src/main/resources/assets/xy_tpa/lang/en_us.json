@@ -138,7 +138,7 @@
   "tpamod.command.config_unavailable": "Config file cannot be read; nothing was changed",
   "tpamod.command.config_write_failed": "Failed to write the config file; nothing was changed",
   "tpamod.command.config_reload_failed": "Reload failed; nothing was changed: %s",
-  "tpamod.help.console_admin": "Admin: /xytpa set landmark <name> · /xytpa del landmark <name> · /xytpa set reload · /xytpa set save · /xytpa config help",
+  "tpamod.help.console_admin": "Admin: /xytpa set landmark <name> · /xytpa del landmark <name> · /xytpa set reload · /xytpa set save · /xytpa config <key> <value>",
   "tpamod.help.group_tpa": "Player teleports",
   "tpamod.help.group_home": "Homes",
   "tpamod.help.group_landmark": "Landmarks",

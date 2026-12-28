@@ -26,14 +26,6 @@ public final class Messages {
       prefix = newPrefix == null ? "" : newPrefix.trim();
    }
 
-   public static String tr(ServerPlayer player, String key) {
-      return Translations.tr(player, key);
-   }
-
-   public static String tr(ServerPlayer player, String key, Object... args) {
-      return Translations.tr(player, key, args);
-   }
-
    /** 请求消息专用的渐变前缀；按字符从浅蓝渐变到紫色，内容里的颜色样式保留。 */
    private static Component prefixed(Component message) {
       String current = prefix;
@@ -112,7 +104,7 @@ public final class Messages {
          return;
       }
 
-      send(player, Component.literal(format(tr(player, key), args)));
+      send(player, Component.literal(format(Translations.tr(player, key), args)));
    }
 
    /** 控制台帮助等纯文本输出；使用英文语言文件，不硬编码在代码里。 */

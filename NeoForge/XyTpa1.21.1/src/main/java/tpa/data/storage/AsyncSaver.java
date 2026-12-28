@@ -165,8 +165,8 @@ public final class AsyncSaver {
       return Math.min(timeoutMillis, Math.max(0L, remaining));
    }
 
-   /** 服务端启动时等待此前所有写入完成（不设超时），避免读取与残留写入竞争。 */
-   public static boolean flushUntilDone(String what) {
+   /** 服务端启动时等待此前所有写入完成，最多等待 timeoutMillis，超时返回 false 让启动继续。 */
+   public static boolean flushUntilDone(String what, long timeoutMillis) {
       ExecutorService current = currentPool();
       if (current.isShutdown()) {
          LOGGER.error("等待 {} 时写入线程已关闭", what);
@@ -181,8 +181,17 @@ public final class AsyncSaver {
          return false;
       }
       try {
-         barrier.get();
+         long wait = remainingBudgetMillis(timeoutMillis);
+         if (wait <= 0L) {
+            LOGGER.error("等待 {} 放弃等待：等待预算已用完", what);
+            return false;
+         }
+         barrier.get(wait, TimeUnit.MILLISECONDS);
          return true;
+      } catch (TimeoutException e) {
+         barrier.cancel(false);
+         LOGGER.error("等待 {} 超时（{} ms），剩余写入仍会继续", what, timeoutMillis);
+         return false;
       } catch (InterruptedException e) {
          Thread.currentThread().interrupt();
          LOGGER.error("等待 {} 被中断", what, e);

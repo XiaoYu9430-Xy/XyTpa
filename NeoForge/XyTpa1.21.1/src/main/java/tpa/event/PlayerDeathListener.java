@@ -13,7 +13,8 @@ public final class PlayerDeathListener {
    private PlayerDeathListener() {
    }
 
-   public static void register(BackService backService, java.util.function.Consumer<java.util.UUID> cancelPendingTeleport) {
+   public static void register(BackService backService, java.util.function.Consumer<java.util.UUID> cancelPendingTeleport,
+                               java.util.function.Consumer<java.util.UUID> clearPlayerState) {
       NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, LivingDeathEvent.class, event -> {
          if (!event.isCanceled() && event.getEntity() instanceof ServerPlayer player) {
             java.util.UUID playerId = player.getUUID();
@@ -25,7 +26,7 @@ public final class PlayerDeathListener {
 
       NeoForge.EVENT_BUS.addListener(EventPriority.LOWEST, PlayerEvent.PlayerLoggedOutEvent.class, event -> {
          if (event.getEntity() instanceof ServerPlayer player) {
-            cancelPendingTeleport.accept(player.getUUID());
+            clearPlayerState.accept(player.getUUID());
          }
       });
 

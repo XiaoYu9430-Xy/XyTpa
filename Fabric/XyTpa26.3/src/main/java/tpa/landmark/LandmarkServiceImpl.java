@@ -9,6 +9,7 @@ import tpa.api.PlayerView;
 import tpa.api.TeleportMode;
 import tpa.api.TeleportService;
 import tpa.config.ConfigLoader;
+import tpa.config.DataPaths;
 import tpa.data.LandmarkStore;
 import tpa.data.model.Landmark;
 import tpa.data.storage.AsyncSaver;
@@ -17,7 +18,6 @@ import tpa.teleport.TeleportPolicy;
 import tpa.util.NameValidator;
 
 import java.nio.file.Files;
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -84,12 +84,17 @@ public class LandmarkServiceImpl implements LandmarkService {
 
    private Path resolveTarget(String configured) {
       if (configured != null && !configured.isBlank()) {
-         try {
-            return Path.of(configured).toAbsolutePath().normalize();
-         } catch (InvalidPathException e) {
-            LOGGER.warn("地标数据路径配置无效，保留当前路径: {}", configured, e);
+         Path worldData = this.defaultSavePath != null ? this.defaultSavePath.getParent() : null;
+         Path resolved = DataPaths.resolve(worldData, configured, "landmarks.json");
+         if (resolved == null) {
+            LOGGER.warn("地标数据路径不合法或不在允许目录内，保留当前路径: {}", configured);
             return null;
          }
+         if (DataPaths.isReserved(worldData, resolved, this.configLoader.path())) {
+            LOGGER.warn("地标数据路径指向保留文件，保留当前路径: {}", configured);
+            return null;
+         }
+         return resolved;
       }
 
       return this.defaultSavePath != null ? this.defaultSavePath : this.store.getPath();

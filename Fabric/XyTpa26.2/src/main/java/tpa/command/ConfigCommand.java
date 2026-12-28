@@ -1,7 +1,5 @@
 package tpa.command;
 
-import net.minecraft.server.permissions.Permission.HasCommandLevel;
-import net.minecraft.server.permissions.PermissionLevel;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -19,11 +17,10 @@ import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
 import tpa.chat.Translations;
 import tpa.config.ConfigLoader;
+import tpa.config.DataPaths;
 import tpa.config.TpaConfig;
 import tpa.data.storage.AsyncSaver;
-import tpa.TpaServices;
 
-import java.nio.file.InvalidPathException;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -31,6 +28,8 @@ import java.util.Locale;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeSet;
+import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 
 /**
  * {@code /xytpa config <key> <value>}：OP4 在游戏内修改配置项并自动重新载入；
@@ -38,14 +37,6 @@ import java.util.TreeSet;
  */
 public class ConfigCommand {
    private static final String EMPTY_PREFIX = "\"\"";
-   private static final List<String> CONFIG_DIR_FILES = List.of(
-      "tpa_config.json", "homes.json", "landmarks.json", "death_points.json", "pre_teleports.json",
-      "request_preferences.json");
-   private static final List<String> FIXED_WORLD_FILES = List.of(
-      "death_points.json", "pre_teleports.json", "request_preferences.json");
-   private static final Set<String> PROTECTED_SERVER_FILES = Set.of(
-      "ops.json", "whitelist.json", "banned-players.json", "banned-ips.json", "server.properties",
-      "usercache.json", "permissions.json", "eula.txt", "level.dat", "level.dat_old", "session.lock");
    private static final List<String> KEYS = List.of(
       "maxHomesPerPlayer",
       "allowCrossWorld",
@@ -81,7 +72,7 @@ public class ConfigCommand {
    /** {@code /xytpa config <key> <value>} */
    public LiteralArgumentBuilder<CommandSourceStack> configSubcommand() {
       return Commands.literal("config")
-         .requires(source -> source.permissions().hasPermission(new HasCommandLevel(PermissionLevel.OWNERS)))
+         .requires(CommandSupport.REQUIRES_OWNERS)
          .executes(context -> showHelp(context.getSource()))
          .then(new SilentLiteralNode(Commands.literal("help")
             .executes(context -> showHelp(context.getSource())).build()))
@@ -140,7 +131,7 @@ public class ConfigCommand {
          Messages.send(player, ChatComponents.helpEntryWithHover(player, index++, label,
             "/xytpa config " + key + " ", hover));
       }
-      Messages.send(player, ChatComponents.gray(Messages.tr(player, "tpamod.help.hint")));
+      Messages.send(player, ChatComponents.gray(Translations.tr(player, "tpamod.help.hint")));
       return 1;
    }
 
@@ -176,11 +167,11 @@ public class ConfigCommand {
 
       Path worldData = worldDataPath(source);
       boolean homesChanged = !Objects.equals(
-         resolveDataPath(oldConfig.homesDataPath, worldData, "homes.json"),
-         resolveDataPath(edited.homesDataPath, worldData, "homes.json"));
+         DataPaths.resolve(worldData, oldConfig.homesDataPath, "homes.json"),
+         DataPaths.resolve(worldData, edited.homesDataPath, "homes.json"));
       boolean landmarksChanged = !Objects.equals(
-         resolveDataPath(oldConfig.landmarksDataPath, worldData, "landmarks.json"),
-         resolveDataPath(edited.landmarksDataPath, worldData, "landmarks.json"));
+         DataPaths.resolve(worldData, oldConfig.landmarksDataPath, "landmarks.json"),
+         DataPaths.resolve(worldData, edited.landmarksDataPath, "landmarks.json"));
 
       ServerPlayer player = source.getPlayer();
       ReloadPlan homes = null;
@@ -270,40 +261,19 @@ public class ConfigCommand {
          .toAbsolutePath().normalize().resolve("tpamod");
    }
 
-   private static Path resolveDataPath(String configured, Path worldData, String fileName) {
-      if (configured == null || configured.isBlank()) {
-         return worldData.resolve(fileName);
-      }
-      try {
-         return Path.of(configured).toAbsolutePath().normalize();
-      } catch (InvalidPathException e) {
-         return null;
-      }
-   }
-
    /** 把值写入配置对象；成功返回 null，值非法时返回期望格式说明。 */
    private String applyValue(TpaConfig config, String key, String value, CommandSourceStack source) {
       switch (key) {
          case "maxHomesPerPlayer" -> {
-            Integer parsed = parseInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_HOMES);
-            if (parsed == null) {
-               return ConfigLoader.MIN_COUNT + "-" + ConfigLoader.MAX_HOMES;
-            }
-            config.maxHomesPerPlayer = parsed;
+            return applyInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_HOMES,
+               parsed -> config.maxHomesPerPlayer = parsed);
          }
          case "allowCrossWorld" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.allowCrossWorld = parsed;
+            return applyBool(value, parsed -> config.allowCrossWorld = parsed);
          }
          case "maxLandmarks" -> {
-            Integer parsed = parseInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_LANDMARKS);
-            if (parsed == null) {
-               return ConfigLoader.MIN_COUNT + "-" + ConfigLoader.MAX_LANDMARKS;
-            }
-            config.maxLandmarks = parsed;
+            return applyInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_LANDMARKS,
+               parsed -> config.maxLandmarks = parsed);
          }
          case "landmarksDataPath" -> {
             String error = applyDataPath(config, false, value, source);
@@ -318,88 +288,43 @@ public class ConfigCommand {
             }
          }
          case "requestTimeoutSeconds" -> {
-            Integer parsed = parseInt(value, ConfigLoader.MIN_REQUEST_TIMEOUT, ConfigLoader.MAX_REQUEST_TIMEOUT);
-            if (parsed == null) {
-               return ConfigLoader.MIN_REQUEST_TIMEOUT + "-" + ConfigLoader.MAX_REQUEST_TIMEOUT;
-            }
-            config.requestTimeoutSeconds = parsed;
+            return applyInt(value, ConfigLoader.MIN_REQUEST_TIMEOUT, ConfigLoader.MAX_REQUEST_TIMEOUT,
+               parsed -> config.requestTimeoutSeconds = parsed);
          }
          case "maxPendingRequestsPerRequester" -> {
-            Integer parsed = parseInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_REQUEST_COUNT);
-            if (parsed == null) {
-               return ConfigLoader.MIN_COUNT + "-" + ConfigLoader.MAX_REQUEST_COUNT;
-            }
-            config.maxPendingRequestsPerRequester = parsed;
+            return applyInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_REQUEST_COUNT,
+               parsed -> config.maxPendingRequestsPerRequester = parsed);
          }
          case "maxPendingRequestsPerTarget" -> {
-            Integer parsed = parseInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_REQUEST_COUNT);
-            if (parsed == null) {
-               return ConfigLoader.MIN_COUNT + "-" + ConfigLoader.MAX_REQUEST_COUNT;
-            }
-            config.maxPendingRequestsPerTarget = parsed;
+            return applyInt(value, ConfigLoader.MIN_COUNT, ConfigLoader.MAX_REQUEST_COUNT,
+               parsed -> config.maxPendingRequestsPerTarget = parsed);
          }
          case "requestCooldownSeconds" -> {
-            Integer parsed = parseInt(value, 0, ConfigLoader.MAX_SECONDS);
-            if (parsed == null) {
-               return "0-" + ConfigLoader.MAX_SECONDS;
-            }
-            config.requestCooldownSeconds = parsed;
+            return applyInt(value, 0, ConfigLoader.MAX_SECONDS, parsed -> config.requestCooldownSeconds = parsed);
          }
          case "teleportWarmupSeconds" -> {
-            Integer parsed = parseInt(value, 0, ConfigLoader.MAX_WARMUP);
-            if (parsed == null) {
-               return "0-" + ConfigLoader.MAX_WARMUP;
-            }
-            config.teleportWarmupSeconds = parsed;
+            return applyInt(value, 0, ConfigLoader.MAX_WARMUP, parsed -> config.teleportWarmupSeconds = parsed);
          }
          case "teleportCooldownSeconds" -> {
-            Integer parsed = parseInt(value, 0, ConfigLoader.MAX_SECONDS);
-            if (parsed == null) {
-               return "0-" + ConfigLoader.MAX_SECONDS;
-            }
-            config.teleportCooldownSeconds = parsed;
+            return applyInt(value, 0, ConfigLoader.MAX_SECONDS, parsed -> config.teleportCooldownSeconds = parsed);
          }
          case "blockTeleportInCombat" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.blockTeleportInCombat = parsed;
+            return applyBool(value, parsed -> config.blockTeleportInCombat = parsed);
          }
          case "tpaEnabled" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.tpaEnabled = parsed;
+            return applyBool(value, parsed -> config.tpaEnabled = parsed);
          }
          case "homeEnabled" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.homeEnabled = parsed;
+            return applyBool(value, parsed -> config.homeEnabled = parsed);
          }
          case "landmarkEnabled" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.landmarkEnabled = parsed;
+            return applyBool(value, parsed -> config.landmarkEnabled = parsed);
          }
          case "backEnabled" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.backEnabled = parsed;
+            return applyBool(value, parsed -> config.backEnabled = parsed);
          }
          case "backdeathEnabled" -> {
-            Boolean parsed = parseBoolean(value);
-            if (parsed == null) {
-               return "true|false";
-            }
-            config.backdeathEnabled = parsed;
+            return applyBool(value, parsed -> config.backdeathEnabled = parsed);
          }
          case "disabledDimensions" -> {
             List<String> dimensions = parseDimensions(value);
@@ -430,22 +355,28 @@ public class ConfigCommand {
    private String applyDataPath(TpaConfig config, boolean homes, String value, CommandSourceStack source) {
       String path = parsePath(value);
       Path worldData = worldDataPath(source);
-      Path candidate = resolveDataPath(path, worldData, homes ? "homes.json" : "landmarks.json");
-      if (candidate == null) {
-         return "default | valid path";
+      String fileName = homes ? "homes.json" : "landmarks.json";
+      Path candidate;
+      if (path.isEmpty()) {
+         candidate = worldData.resolve(fileName);
+      } else {
+         candidate = DataPaths.resolve(worldData, path, fileName);
+         if (candidate == null) {
+            return "default | path under <world>/tpamod or config/tpamod";
+         }
       }
       if (candidate.equals(this.configLoader.path())) {
          return "default | path (reserved file)";
       }
-      Path other = resolveDataPath(homes ? config.landmarksDataPath : config.homesDataPath,
-         worldData, homes ? "landmarks.json" : "homes.json");
+      Path other = DataPaths.resolve(worldData, homes ? config.landmarksDataPath : config.homesDataPath,
+         homes ? "landmarks.json" : "homes.json");
       if (other == null) {
          other = worldData.resolve(homes ? "landmarks.json" : "homes.json");
       }
       if (candidate.equals(other)) {
          return "default | path (same file as the other data file)";
       }
-      if (isReservedDataPath(candidate, worldData)) {
+      if (DataPaths.isReserved(worldData, candidate, this.configLoader.path())) {
          return "default | path (reserved data file)";
       }
       if (homes) {
@@ -456,24 +387,24 @@ public class ConfigCommand {
       return null;
    }
 
-   /** 固定数据文件与服务器关键文件不允许被配置为家/地标数据路径。 */
-   private static boolean isReservedDataPath(Path candidate, Path worldData) {
-      String name = candidate.getFileName() == null ? "" : candidate.getFileName().toString().toLowerCase(Locale.ROOT);
-      if (PROTECTED_SERVER_FILES.contains(name)) {
-         return true;
+   /** 解析整数并写入 setter；非法时返回 min-max 提示。 */
+   private static String applyInt(String value, int min, int max, IntConsumer setter) {
+      Integer parsed = parseInt(value, min, max);
+      if (parsed == null) {
+         return min + "-" + max;
       }
-      Path configDir = TpaServices.CONFIG_DIR.toAbsolutePath().normalize();
-      for (String file : CONFIG_DIR_FILES) {
-         if (candidate.equals(configDir.resolve(file).normalize())) {
-            return true;
-         }
+      setter.accept(parsed);
+      return null;
+   }
+
+   /** 解析布尔值并写入 setter；非法时返回 true|false 提示。 */
+   private static String applyBool(String value, Consumer<Boolean> setter) {
+      Boolean parsed = parseBoolean(value);
+      if (parsed == null) {
+         return "true|false";
       }
-      for (String file : FIXED_WORLD_FILES) {
-         if (candidate.equals(worldData.resolve(file).normalize())) {
-            return true;
-         }
-      }
-      return false;
+      setter.accept(parsed);
+      return null;
    }
 
    private static Integer parseInt(String value, int min, int max) {

@@ -12,10 +12,18 @@ import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.nio.file.StandardOpenOption;
 import java.nio.file.attribute.PosixFilePermissions;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.stream.Stream;
 
 /** 数据文件读写工具：先写临时文件再整体替换，坏文件备份为 .corrupt。 */
 public final class JsonStorage {
    private static final Logger LOGGER = LoggerFactory.getLogger("xy_tpa");
+   /** 单个数据文件读取上限，超过按读取失败处理，避免坏文件把主线程内存拖垮。 */
+   private static final long MAX_READ_BYTES = 32L * 1024 * 1024;
+   /** 每个数据文件最多保留的 .corrupt 备份份数。 */
+   private static final int MAX_CORRUPT_BACKUPS = 10;
 
    private JsonStorage() {
    }
@@ -80,6 +88,7 @@ public final class JsonStorage {
          Path backup = path.resolveSibling(path.getFileName() + "." + System.currentTimeMillis() + ".corrupt");
          Files.copy(path, backup, StandardCopyOption.REPLACE_EXISTING);
          LOGGER.warn("数据文件 {} 解析失败，已备份到 {}", path, backup);
+         pruneCorruptBackups(path);
          return backup;
       } catch (NoSuchFileException e) {
          return null;
@@ -89,12 +98,52 @@ public final class JsonStorage {
       }
    }
 
+   /** 只保留最近 MAX_CORRUPT_BACKUPS 份备份，文件名里的毫秒时间戳可按字符串排序。 */
+   private static void pruneCorruptBackups(Path source) {
+      Path parent = source.toAbsolutePath().getParent();
+      Path fileName = source.getFileName();
+      if (parent == null || fileName == null) {
+         return;
+      }
+      String prefix = fileName + ".";
+      List<Path> backups = new ArrayList<>();
+      try (Stream<Path> files = Files.list(parent)) {
+         files.filter(Files::isRegularFile)
+            .filter(candidate -> {
+               String name = candidate.getFileName().toString();
+               return name.startsWith(prefix) && name.endsWith(".corrupt");
+            })
+            .forEach(backups::add);
+      } catch (IOException e) {
+         LOGGER.warn("列出旧备份失败，跳过清理: {}", parent, e);
+         return;
+      }
+
+      if (backups.size() <= MAX_CORRUPT_BACKUPS) {
+         return;
+      }
+      backups.sort(Comparator.comparing(candidate -> candidate.getFileName().toString()));
+      int toDelete = backups.size() - MAX_CORRUPT_BACKUPS;
+      for (int i = 0; i < toDelete; i++) {
+         Path oldest = backups.get(i);
+         try {
+            Files.deleteIfExists(oldest);
+         } catch (IOException e) {
+            LOGGER.warn("删除旧备份 {} 失败", oldest, e);
+         }
+      }
+   }
+
    public static String readString(Path path) throws IOException {
       if (path == null) {
          return null;
       }
 
       try {
+         long size = Files.size(path);
+         if (size > MAX_READ_BYTES) {
+            throw new IOException("数据文件 " + path + " 过大: " + size + " bytes（上限 " + MAX_READ_BYTES + "）");
+         }
          return Files.readString(path, StandardCharsets.UTF_8);
       } catch (NoSuchFileException e) {
          return null;

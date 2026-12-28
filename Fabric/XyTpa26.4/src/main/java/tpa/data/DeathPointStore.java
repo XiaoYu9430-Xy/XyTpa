@@ -13,13 +13,13 @@ import tpa.data.storage.SaveTracker;
 
 import java.io.IOException;
 import java.nio.file.Path;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DeathPointStore {
    private static final Logger LOGGER = LoggerFactory.getLogger("xy_tpa");
-   private final Map<UUID, DeathPoint> deathPoints = new HashMap<>();
+   private final Map<UUID, DeathPoint> deathPoints = new ConcurrentHashMap<>();
    private final Gson gson = new Gson();
    private final SaveTracker saveTracker = new SaveTracker();
    private Path deathPath;
@@ -219,6 +219,9 @@ public class DeathPointStore {
          if (loaded == null) {
             return this.handleCorrupt("不是预期的 JSON 对象", null);
          }
+         if (hasNullEntry(loaded)) {
+            return this.handleCorrupt("包含空值", null);
+         }
 
          this.deathPoints.clear();
          this.deathPoints.putAll(loaded);
@@ -229,6 +232,15 @@ public class DeathPointStore {
       } catch (Exception e) {
          return this.handleCorrupt("解析失败", e);
       }
+   }
+
+   private static boolean hasNullEntry(Map<UUID, DeathPoint> map) {
+      for (Map.Entry<UUID, DeathPoint> entry : map.entrySet()) {
+         if (entry.getKey() == null || entry.getValue() == null) {
+            return true;
+         }
+      }
+      return false;
    }
 
    private boolean handleCorrupt(String problem, Exception error) {

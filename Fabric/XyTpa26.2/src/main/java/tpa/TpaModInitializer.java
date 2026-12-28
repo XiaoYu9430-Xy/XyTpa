@@ -29,7 +29,7 @@ public class TpaModInitializer implements ModInitializer {
                services.configLoader()
             ).register(dispatcher));
 
-         PlayerDeathListener.register(services.backService(), services::cancelPendingTeleport);
+         PlayerDeathListener.register(services.backService(), services::cancelPendingTeleport, services::clearPlayerState);
          ServerLifecycleListener.register(services);
 
          TpaServices.LOGGER.info("TPA Mod (MC {}) 初始化完成！", TpaServices.mcVersion());

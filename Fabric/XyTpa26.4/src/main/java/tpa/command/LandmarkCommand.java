@@ -1,7 +1,5 @@
 package tpa.command;
 
-import net.minecraft.server.permissions.Permission.HasCommandLevel;
-import net.minecraft.server.permissions.PermissionLevel;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -14,10 +12,10 @@ import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
 import tpa.api.LandmarkService;
 import tpa.api.PlayerView;
-import tpa.chat.ChatButtons;
 import tpa.chat.ChatClickCommands;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
+import tpa.chat.Translations;
 
 import java.util.List;
 
@@ -27,7 +25,7 @@ import java.util.List;
 public class LandmarkCommand {
    private final LandmarkService landmarkService;
 
-   public final SuggestionProvider<CommandSourceStack> landmarkSuggestions;
+   private final SuggestionProvider<CommandSourceStack> landmarkSuggestions;
 
    public LandmarkCommand(LandmarkService landmarkService) {
       this.landmarkService = landmarkService;
@@ -54,7 +52,7 @@ public class LandmarkCommand {
    /** {@code /xytpa set landmark <名称>}（OP 权限等级 4） */
    public LiteralArgumentBuilder<CommandSourceStack> setSubcommand() {
       return Commands.literal("landmark")
-         .requires(source -> source.permissions().hasPermission(new HasCommandLevel(PermissionLevel.OWNERS)))
+         .requires(CommandSupport.REQUIRES_OWNERS)
          .then(
             Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
                .suggests(this.landmarkSuggestions)
@@ -65,7 +63,7 @@ public class LandmarkCommand {
    /** {@code /xytpa del landmark <名称>}（OP 权限等级 4） */
    public LiteralArgumentBuilder<CommandSourceStack> deleteSubcommand() {
       return Commands.literal("landmark")
-         .requires(source -> source.permissions().hasPermission(new HasCommandLevel(PermissionLevel.OWNERS)))
+         .requires(CommandSupport.REQUIRES_OWNERS)
          .then(
             Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
                .suggests(this.landmarkSuggestions)
@@ -79,43 +77,33 @@ public class LandmarkCommand {
    }
 
    private int executeTeleportLandmark(CommandSourceStack source, String landmarkName) {
-      ServerPlayer player = source.getPlayer();
-      if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(source);
+      if (wrapped == null) {
          return 0;
       }
-
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return this.landmarkService.teleportLandmark(wrapped, landmarkName) ? 1 : 0;
    }
 
    private int executeSetLandmark(CommandSourceStack source, String landmarkName) {
-      ServerPlayer player = source.getPlayer();
-      if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(source);
+      if (wrapped == null) {
          return 0;
       }
-
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return this.landmarkService.setLandmark(wrapped, landmarkName) ? 1 : 0;
    }
 
    private int executeDelLandmark(CommandSourceStack source, String landmarkName) {
-      ServerPlayer player = source.getPlayer();
-      if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
+      PlayerView wrapped = CommandSupport.playerViewOrNull(source);
+      if (wrapped == null) {
          return 0;
       }
-
-      PlayerView wrapped = new ServerPlayerAdapter(player);
       return this.landmarkService.deleteLandmark(wrapped, landmarkName) ? 1 : 0;
    }
 
    /** 标题 + 可点击的地标名 + 提示。 */
    private int executeListLandmarks(CommandSourceStack source) {
-      ServerPlayer player = source.getPlayer();
+      ServerPlayer player = CommandSupport.playerOrNull(source);
       if (player == null) {
-         source.sendFailure(ChatComponents.playerOnly());
          return 0;
       }
 
@@ -128,21 +116,10 @@ public class LandmarkCommand {
 
       int max = this.landmarkService.getMaxLandmarks();
       MutableComponent title = Component.literal("")
-         .append(ChatComponents.text(Messages.tr(player, "tpamod.landmarks.title"), ChatFormatting.GOLD))
+         .append(ChatComponents.text(Translations.tr(player, "tpamod.landmarks.title"), ChatFormatting.GOLD))
          .append(Component.literal(" " + this.landmarkService.getLandmarkCount() + "/" + max).withStyle(ChatFormatting.GRAY));
       Messages.send(player, title);
-
-      MutableComponent line = Component.literal("");
-      for (int i = 0; i < landmarks.size(); i++) {
-         String name = landmarks.get(i);
-         if (i > 0) {
-            line.append(Component.literal(" "));
-         }
-
-         line.append(ChatButtons.runChip(player, name, ChatClickCommands.landmark(name), "tpamod.landmarks.chip_hover", name));
-      }
-
-      Messages.send(player, line);
+      Messages.send(player, ChatComponents.nameChips(player, landmarks, "tpamod.landmarks.chip_hover", ChatClickCommands::landmark));
       wrapped.sendMessage("tpamod.landmarks.hint");
       return 1;
    }
