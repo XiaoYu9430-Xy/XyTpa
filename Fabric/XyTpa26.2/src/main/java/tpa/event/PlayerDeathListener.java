@@ -5,7 +5,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.BackService;
+import com.xiaoyu.xytpa.core.api.BackService;
 
 import java.util.UUID;
 import java.util.function.Consumer;

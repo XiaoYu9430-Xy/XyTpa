@@ -1,8 +1,8 @@
 package tpa.command;
 
 import net.minecraft.server.level.ServerPlayer;
-import tpa.api.ReloadPlan;
-import tpa.api.ReloadResult;
+import com.xiaoyu.xytpa.core.api.ReloadPlan;
+import com.xiaoyu.xytpa.core.api.ReloadResult;
 import tpa.chat.Translations;
 
 /**

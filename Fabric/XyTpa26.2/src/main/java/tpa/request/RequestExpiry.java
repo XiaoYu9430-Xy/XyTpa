@@ -3,8 +3,8 @@ package tpa.request;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.PlayerView;
-import tpa.api.RequestService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.RequestService;
 
 /**
  * 请求过期扫描：每 20 tick（1 秒）检查一次，空表直接早退。

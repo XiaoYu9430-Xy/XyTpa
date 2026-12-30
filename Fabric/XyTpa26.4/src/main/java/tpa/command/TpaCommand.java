@@ -1,33 +1,36 @@
 package tpa.command;
 
+import com.xiaoyu.xytpa.core.command.CommandArgs;
 import net.minecraft.server.permissions.Permission.HasCommandLevel;
 import net.minecraft.server.permissions.PermissionLevel;
-import com.mojang.brigadier.arguments.StringArgumentType;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.SuggestionContext;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.PlayerView;
-import tpa.api.RequestCreationResult;
-import tpa.api.RequestPreferenceService;
-import tpa.api.RequestService;
-import tpa.api.TeleportFailure;
-import tpa.api.TeleportMode;
-import tpa.api.TeleportOptions;
-import tpa.api.TeleportService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.RequestCreationResult;
+import com.xiaoyu.xytpa.core.api.RequestPreferenceService;
+import com.xiaoyu.xytpa.core.api.RequestService;
+import com.xiaoyu.xytpa.core.api.TeleportFailure;
+import com.xiaoyu.xytpa.core.api.TeleportMode;
+import com.xiaoyu.xytpa.core.api.TeleportOptions;
+import com.xiaoyu.xytpa.core.api.TeleportService;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
 import tpa.chat.RequestMessageBuilder;
 import tpa.chat.Translations;
-import tpa.config.ConfigLoader;
-import tpa.config.TpaConfig;
-import tpa.data.model.TpaRequest;
-import tpa.teleport.TeleportPolicy;
+import com.xiaoyu.xytpa.core.config.ConfigLoader;
+import com.xiaoyu.xytpa.core.config.TpaConfig;
+import com.xiaoyu.xytpa.core.data.model.TpaRequest;
+import com.xiaoyu.xytpa.core.teleport.TeleportPolicy;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -65,16 +68,16 @@ public class TpaCommand {
    public LiteralArgumentBuilder<CommandSourceStack> tpaSubcommand() {
       return Commands.literal("tpa")
          .executes(context -> showHelp(context.getSource()))
-         .then(Commands.argument(CommandArgs.PLAYER, StringArgumentType.word())
-            .suggests(this::suggestPlayers)
+         .then(Commands.argument(CommandArgs.PLAYER, StringArgument.word())
+            .suggests(SuggestionProviders.serverOnly(this::suggestPlayers))
             .executes(context -> executeTpa(context, false)));
    }
 
    /** {@code /xytpa tpahere <玩家>} */
    public LiteralArgumentBuilder<CommandSourceStack> tpahereSubcommand() {
       return Commands.literal("tpahere")
-         .then(Commands.argument(CommandArgs.PLAYER, StringArgumentType.word())
-            .suggests(this::suggestPlayers)
+         .then(Commands.argument(CommandArgs.PLAYER, StringArgument.word())
+            .suggests(SuggestionProviders.serverOnly(this::suggestPlayers))
             .executes(context -> executeTpa(context, true)));
    }
 
@@ -82,31 +85,31 @@ public class TpaCommand {
    public LiteralArgumentBuilder<CommandSourceStack> tpAcceptSubcommand() {
       return Commands.literal("tpaccept")
          .executes(context -> acceptLatest(context.getSource()))
-         .then(Commands.argument(CommandArgs.REQUEST_ID, StringArgumentType.string())
-            .executes(context -> executeAccept(context.getSource(), StringArgumentType.getString(context, CommandArgs.REQUEST_ID))));
+         .then(Commands.argument(CommandArgs.REQUEST_ID, StringArgument.string())
+            .executes(context -> executeAccept(context.getSource(), StringArgument.getString(context, CommandArgs.REQUEST_ID))));
    }
 
    /** {@code /xytpa tpreject [ID]}：ID 可选，不填就拒绝最近收到的一条。 */
    public LiteralArgumentBuilder<CommandSourceStack> tpRejectSubcommand() {
       return Commands.literal("tpreject")
          .executes(context -> rejectLatest(context.getSource()))
-         .then(Commands.argument(CommandArgs.REQUEST_ID, StringArgumentType.string())
-            .executes(context -> executeReject(context.getSource(), StringArgumentType.getString(context, CommandArgs.REQUEST_ID))));
+         .then(Commands.argument(CommandArgs.REQUEST_ID, StringArgument.string())
+            .executes(context -> executeReject(context.getSource(), StringArgument.getString(context, CommandArgs.REQUEST_ID))));
    }
 
    /** {@code /xytpa ignore <玩家>} */
    public LiteralArgumentBuilder<CommandSourceStack> ignoreSubcommand() {
       return Commands.literal("ignore")
-         .then(Commands.argument(CommandArgs.PLAYER, StringArgumentType.word())
-            .suggests(this::suggestPlayers)
+         .then(Commands.argument(CommandArgs.PLAYER, StringArgument.word())
+            .suggests(SuggestionProviders.serverOnly(this::suggestPlayers))
             .executes(this::executeIgnore));
    }
 
    /** {@code /xytpa unignore <玩家>} */
    public LiteralArgumentBuilder<CommandSourceStack> unignoreSubcommand() {
       return Commands.literal("unignore")
-         .then(Commands.argument(CommandArgs.PLAYER, StringArgumentType.word())
-            .suggests(this::suggestIgnored)
+         .then(Commands.argument(CommandArgs.PLAYER, StringArgument.word())
+            .suggests(SuggestionProviders.serverOnly(this::suggestIgnored))
             .executes(this::executeUnignore));
    }
 
@@ -115,10 +118,12 @@ public class TpaCommand {
       return Commands.literal("ignorelist").executes(context -> executeIgnoreList(context.getSource()));
    }
 
-   private CompletableFuture<Suggestions> suggestPlayers(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-      CommandSourceStack source = context.getSource();
+   private CompletableFuture<Suggestions> suggestPlayers(MinecraftServer server,
+                                                          CommandContext<? extends SuggestionContext> context,
+                                                          SuggestionsBuilder builder) {
+      CommandSourceStack source = (CommandSourceStack) context.getSource();
       ServerPlayer self = source.getPlayer();
-      for (ServerPlayer player : source.getServer().getPlayerList().getPlayers()) {
+      for (ServerPlayer player : server.getPlayerList().getPlayers()) {
          if (player != self) {
             builder.suggest(player.getName().getString());
          }
@@ -127,8 +132,10 @@ public class TpaCommand {
       return builder.buildFuture();
    }
 
-   private CompletableFuture<Suggestions> suggestIgnored(CommandContext<CommandSourceStack> context, SuggestionsBuilder builder) {
-      ServerPlayer player = context.getSource().getPlayer();
+   private CompletableFuture<Suggestions> suggestIgnored(MinecraftServer server,
+                                                         CommandContext<? extends SuggestionContext> context,
+                                                         SuggestionsBuilder builder) {
+      ServerPlayer player = ((CommandSourceStack) context.getSource()).getPlayer();
       if (player != null) {
          for (String name : this.preferenceService.getIgnoredPlayers(player.getUUID()).values()) {
             if (name != null && name.regionMatches(true, 0, builder.getRemaining(), 0, builder.getRemaining().length())) {
@@ -152,7 +159,7 @@ public class TpaCommand {
          requesterView.sendMessage("tpamod.tpa.disabled");
          return 0;
       }
-      String targetName = StringArgumentType.getString(context, CommandArgs.PLAYER);
+      String targetName = StringArgument.getString(context, CommandArgs.PLAYER);
       ServerPlayer target = context.getSource().getServer().getPlayerList().getPlayerByName(targetName);
       if (target == null) {
          requesterView.sendMessage("tpamod.tpa.player_offline");
@@ -200,7 +207,7 @@ public class TpaCommand {
          return 0;
       }
 
-      String name = StringArgumentType.getString(context, CommandArgs.PLAYER);
+      String name = StringArgument.getString(context, CommandArgs.PLAYER);
       ServerPlayer target = context.getSource().getServer().getPlayerList().getPlayerByName(name);
       if (target == null) {
          new ServerPlayerAdapter(player).sendMessage("tpamod.tpa.player_offline");
@@ -226,7 +233,7 @@ public class TpaCommand {
          return 0;
       }
 
-      String name = StringArgumentType.getString(context, CommandArgs.PLAYER);
+      String name = StringArgument.getString(context, CommandArgs.PLAYER);
       ServerPlayer online = context.getSource().getServer().getPlayerList().getPlayerByName(name);
       UUID ignoredId;
       String ignoredName;

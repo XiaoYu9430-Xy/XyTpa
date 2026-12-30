@@ -1,5 +1,6 @@
 package tpa.command;
 
+import com.xiaoyu.xytpa.core.command.CommandArgs;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -10,9 +11,9 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.HomeService;
-import tpa.api.PlayerView;
-import tpa.chat.ChatClickCommands;
+import com.xiaoyu.xytpa.core.api.HomeService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.command.ChatClickCommands;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
 import tpa.chat.Translations;

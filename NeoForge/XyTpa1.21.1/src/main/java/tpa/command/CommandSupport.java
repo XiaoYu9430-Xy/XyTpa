@@ -3,7 +3,7 @@ package tpa.command;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.PlayerView;
 import tpa.chat.ChatComponents;
 
 import java.util.function.Predicate;

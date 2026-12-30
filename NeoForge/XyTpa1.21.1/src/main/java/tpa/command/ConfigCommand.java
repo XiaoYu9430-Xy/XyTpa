@@ -1,5 +1,6 @@
 package tpa.command;
 
+import com.xiaoyu.xytpa.core.command.CommandArgs;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -10,16 +11,16 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.storage.LevelResource;
-import tpa.api.HomeService;
-import tpa.api.LandmarkService;
-import tpa.api.ReloadPlan;
+import com.xiaoyu.xytpa.core.api.HomeService;
+import com.xiaoyu.xytpa.core.api.LandmarkService;
+import com.xiaoyu.xytpa.core.api.ReloadPlan;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
 import tpa.chat.Translations;
-import tpa.config.ConfigLoader;
-import tpa.config.DataPaths;
-import tpa.config.TpaConfig;
-import tpa.data.storage.AsyncSaver;
+import com.xiaoyu.xytpa.core.config.ConfigLoader;
+import com.xiaoyu.xytpa.core.config.DataPaths;
+import com.xiaoyu.xytpa.core.config.TpaConfig;
+import com.xiaoyu.xytpa.core.data.storage.AsyncSaver;
 
 import java.nio.file.Path;
 import java.util.ArrayList;
@@ -167,11 +168,11 @@ public class ConfigCommand {
 
       Path worldData = worldDataPath(source);
       boolean homesChanged = !Objects.equals(
-         DataPaths.resolve(worldData, oldConfig.homesDataPath, "homes.json"),
-         DataPaths.resolve(worldData, edited.homesDataPath, "homes.json"));
+         DataPaths.resolve(worldData, oldConfig.homesDataPath, "homes.json", this.configLoader.configDir()),
+         DataPaths.resolve(worldData, edited.homesDataPath, "homes.json", this.configLoader.configDir()));
       boolean landmarksChanged = !Objects.equals(
-         DataPaths.resolve(worldData, oldConfig.landmarksDataPath, "landmarks.json"),
-         DataPaths.resolve(worldData, edited.landmarksDataPath, "landmarks.json"));
+         DataPaths.resolve(worldData, oldConfig.landmarksDataPath, "landmarks.json", this.configLoader.configDir()),
+         DataPaths.resolve(worldData, edited.landmarksDataPath, "landmarks.json", this.configLoader.configDir()));
 
       ServerPlayer player = source.getPlayer();
       ReloadPlan homes = null;
@@ -360,7 +361,7 @@ public class ConfigCommand {
       if (path.isEmpty()) {
          candidate = worldData.resolve(fileName);
       } else {
-         candidate = DataPaths.resolve(worldData, path, fileName);
+         candidate = DataPaths.resolve(worldData, path, fileName, this.configLoader.configDir());
          if (candidate == null) {
             return "default | path under <world>/tpamod or config/tpamod";
          }
@@ -369,14 +370,14 @@ public class ConfigCommand {
          return "default | path (reserved file)";
       }
       Path other = DataPaths.resolve(worldData, homes ? config.landmarksDataPath : config.homesDataPath,
-         homes ? "landmarks.json" : "homes.json");
+         homes ? "landmarks.json" : "homes.json", this.configLoader.configDir());
       if (other == null) {
          other = worldData.resolve(homes ? "landmarks.json" : "homes.json");
       }
       if (candidate.equals(other)) {
          return "default | path (same file as the other data file)";
       }
-      if (DataPaths.isReserved(worldData, candidate, this.configLoader.path())) {
+      if (DataPaths.isReserved(worldData, candidate, this.configLoader.path(), this.configLoader.configDir())) {
          return "default | path (reserved data file)";
       }
       if (homes) {

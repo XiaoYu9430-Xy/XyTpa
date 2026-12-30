@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tpa.chat.Messages;
-import tpa.config.ConfigLoader;
+import com.xiaoyu.xytpa.core.config.ConfigLoader;
 
 import java.util.ArrayList;
 import java.util.HashMap;

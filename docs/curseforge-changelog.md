@@ -1,3 +1,9 @@
+## 1.0.6 (Fabric 26.2 / 26.3 / 26.4, NeoForge 1.21.1) — 2026-12-31
+
+- Moved shared pure-Java gameplay logic into the `core` module; Fabric packages it as a nested jar, while NeoForge bundles it into the main mod jar.
+- Version 1.0.6 is a refactoring release; gameplay behavior is unchanged.
+- Versions: `1.0.6+26.2-fabric`, `1.0.6+26.3-fabric`, `1.0.6+26.4-fabric`, `1.0.6+1.21.1-neoforge`.
+
 ## 1.0.5 (Fabric 26.2 / 26.3 / 26.4, NeoForge 1.21.1) — 2026-12-26
 
 - Switched the project to the MIT License (open source) and added the source code link to the documentation.

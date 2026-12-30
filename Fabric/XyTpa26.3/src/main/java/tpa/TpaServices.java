@@ -7,32 +7,31 @@ import net.fabricmc.loader.api.FabricLoader;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.BackService;
-import tpa.api.HomeService;
-import tpa.api.LandmarkService;
-import tpa.api.PlayerView;
-import tpa.api.RequestService;
-import tpa.api.RequestPreferenceService;
-import tpa.api.TeleportService;
+import com.xiaoyu.xytpa.core.api.BackService;
+import com.xiaoyu.xytpa.core.api.HomeService;
+import com.xiaoyu.xytpa.core.api.LandmarkService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.RequestService;
+import com.xiaoyu.xytpa.core.api.RequestPreferenceService;
+import com.xiaoyu.xytpa.core.api.TeleportService;
 import tpa.chat.Messages;
 import tpa.chat.Translations;
-import tpa.config.ConfigLoader;
-import tpa.config.DataPaths;
-import tpa.data.BackPointStore;
-import tpa.data.DeathPointStore;
-import tpa.data.HomeStore;
-import tpa.data.LandmarkStore;
-import tpa.data.RequestStore;
-import tpa.data.RequestPreferenceStore;
-import tpa.data.storage.AsyncSaver;
-import tpa.data.storage.JsonStorage;
-import tpa.data.storage.LoadFailure;
-import tpa.home.HomeServiceImpl;
-import tpa.landmark.LandmarkServiceImpl;
+import com.xiaoyu.xytpa.core.config.ConfigLoader;
+import com.xiaoyu.xytpa.core.config.LegacyDataMigrator;
+import com.xiaoyu.xytpa.core.config.DataPathResolver;
+import com.xiaoyu.xytpa.core.data.BackPointStore;
+import com.xiaoyu.xytpa.core.data.DeathPointStore;
+import com.xiaoyu.xytpa.core.data.HomeStore;
+import com.xiaoyu.xytpa.core.data.LandmarkStore;
+import com.xiaoyu.xytpa.core.data.RequestStore;
+import com.xiaoyu.xytpa.core.data.RequestPreferenceStore;
+import com.xiaoyu.xytpa.core.data.storage.AsyncSaver;
+import com.xiaoyu.xytpa.core.home.HomeServiceImpl;
+import com.xiaoyu.xytpa.core.landmark.LandmarkServiceImpl;
 import tpa.request.RequestExpiry;
-import tpa.request.RequestPreferenceServiceImpl;
-import tpa.request.RequestServiceImpl;
-import tpa.teleport.BackServiceImpl;
+import com.xiaoyu.xytpa.core.request.RequestPreferenceServiceImpl;
+import com.xiaoyu.xytpa.core.request.RequestServiceImpl;
+import com.xiaoyu.xytpa.core.teleport.BackServiceImpl;
 import tpa.teleport.TeleportCountdownService;
 import tpa.teleport.TeleportServiceImpl;
 
@@ -48,11 +47,11 @@ public final class TpaServices {
    public static final Logger LOGGER = LoggerFactory.getLogger("xy_tpa");
    public static final Path CONFIG_DIR = FabricLoader.getInstance().getConfigDir().resolve("tpamod");
    private static final Path CONFIG_PATH = CONFIG_DIR.resolve("tpa_config.json");
-   private static final String MIGRATION_MARKER_PREFIX = ".legacy-data-migrated-";
 
    private static TpaServices instance;
 
    private final ConfigLoader configLoader;
+   private final LegacyDataMigrator legacyDataMigrator;
    private final RequestService requestService;
    private final RequestPreferenceServiceImpl requestPreferenceService;
    private final RequestExpiry requestExpiry;
@@ -66,6 +65,7 @@ public final class TpaServices {
 
    private TpaServices() {
       this.configLoader = new ConfigLoader(CONFIG_PATH);
+      this.legacyDataMigrator = new LegacyDataMigrator(CONFIG_DIR);
       this.configLoader.load();
       Translations.loadLanguages();
       Messages.setPrefix(this.configLoader.current().chatPrefix);
@@ -128,34 +128,34 @@ public final class TpaServices {
 
       String homesConfigured = this.configLoader.current().homesDataPath;
       String landmarksConfigured = this.configLoader.current().landmarksDataPath;
-      MigrationOutcome homes;
-      MigrationOutcome landmarks;
-      MigrationOutcome death;
-      MigrationOutcome preTeleports;
-      MigrationOutcome preferences;
+      LegacyDataMigrator.MigrationOutcome homes;
+      LegacyDataMigrator.MigrationOutcome landmarks;
+      LegacyDataMigrator.MigrationOutcome death;
+      LegacyDataMigrator.MigrationOutcome preTeleports;
+      LegacyDataMigrator.MigrationOutcome preferences;
       if (!configUsable) {
          // 没有可用配置时不迁移，改用旧文件
          LOGGER.warn("配置加载失败，跳过旧数据迁移，本次继续使用旧数据文件");
-         homes = new MigrationOutcome(legacyOrDefault("homes.json", worldData));
-         landmarks = new MigrationOutcome(legacyOrDefault("landmarks.json", worldData));
-         death = new MigrationOutcome(legacyOrDefault("death_points.json", worldData));
-         preTeleports = new MigrationOutcome(legacyOrDefault("pre_teleports.json", worldData));
-         preferences = new MigrationOutcome(legacyOrDefault("request_preferences.json", worldData));
+         homes = new LegacyDataMigrator.MigrationOutcome(this.legacyDataMigrator.legacyOrDefault("homes.json", worldData));
+         landmarks = new LegacyDataMigrator.MigrationOutcome(this.legacyDataMigrator.legacyOrDefault("landmarks.json", worldData));
+         death = new LegacyDataMigrator.MigrationOutcome(this.legacyDataMigrator.legacyOrDefault("death_points.json", worldData));
+         preTeleports = new LegacyDataMigrator.MigrationOutcome(this.legacyDataMigrator.legacyOrDefault("pre_teleports.json", worldData));
+         preferences = new LegacyDataMigrator.MigrationOutcome(this.legacyDataMigrator.legacyOrDefault("request_preferences.json", worldData));
       } else {
-         homes = migrateLegacy("homes.json", worldData, isCustomPath(homesConfigured));
-         landmarks = migrateLegacy("landmarks.json", worldData, isCustomPath(landmarksConfigured));
-         death = migrateLegacy("death_points.json", worldData, false);
-         preTeleports = migrateLegacy("pre_teleports.json", worldData, false);
-         preferences = migrateLegacy("request_preferences.json", worldData, false);
+         homes = this.legacyDataMigrator.migrateLegacy("homes.json", worldData, LegacyDataMigrator.isCustomPath(homesConfigured));
+         landmarks = this.legacyDataMigrator.migrateLegacy("landmarks.json", worldData, LegacyDataMigrator.isCustomPath(landmarksConfigured));
+         death = this.legacyDataMigrator.migrateLegacy("death_points.json", worldData, false);
+         preTeleports = this.legacyDataMigrator.migrateLegacy("pre_teleports.json", worldData, false);
+         preferences = this.legacyDataMigrator.migrateLegacy("request_preferences.json", worldData, false);
       }
 
       Path homesDefault = worldData.resolve("homes.json");
       Path landmarksDefault = worldData.resolve("landmarks.json");
       Path homesPath = configUsable
-         ? resolveDataPath(homesConfigured, homes.path(), worldData, "homes.json")
+         ? DataPathResolver.resolve(homesConfigured, homes.path(), worldData, "homes.json", CONFIG_DIR, CONFIG_PATH)
          : homes.path();
       Path landmarksPath = configUsable
-         ? resolveDataPath(landmarksConfigured, landmarks.path(), worldData, "landmarks.json")
+         ? DataPathResolver.resolve(landmarksConfigured, landmarks.path(), worldData, "landmarks.json", CONFIG_DIR, CONFIG_PATH)
          : landmarks.path();
       if (configUsable && homesPath.equals(landmarksPath)) {
          LOGGER.warn("家与地标数据路径相同，均改用默认路径: {}", homesPath);
@@ -164,19 +164,19 @@ public final class TpaServices {
       }
       List<String> relocationFailures = new ArrayList<>();
       if (!this.homeService.relocate(homesPath, homesDefault)) {
-         relocationFailures.add(describeRelocationFailure("家数据", homesPath, this.homeService.loadFailure()));
+         relocationFailures.add(LegacyDataMigrator.describeRelocationFailure("家数据", homesPath, this.homeService.loadFailure()));
       }
       if (!this.landmarkService.relocate(landmarksPath, landmarksDefault)) {
-         relocationFailures.add(describeRelocationFailure("地标数据", landmarksPath, this.landmarkService.loadFailure()));
+         relocationFailures.add(LegacyDataMigrator.describeRelocationFailure("地标数据", landmarksPath, this.landmarkService.loadFailure()));
       }
       if (!this.backService.relocateDeathPoints(death.path())) {
-         relocationFailures.add(describeRelocationFailure("死亡点数据", death.path(), this.backService.deathPointLoadFailure()));
+         relocationFailures.add(LegacyDataMigrator.describeRelocationFailure("死亡点数据", death.path(), this.backService.deathPointLoadFailure()));
       }
       if (!this.backService.relocatePreTeleports(preTeleports.path())) {
-         relocationFailures.add(describeRelocationFailure("传送前位置数据", preTeleports.path(), this.backService.backPointLoadFailure()));
+         relocationFailures.add(LegacyDataMigrator.describeRelocationFailure("传送前位置数据", preTeleports.path(), this.backService.backPointLoadFailure()));
       }
       if (!this.requestPreferenceService.relocate(preferences.path())) {
-         relocationFailures.add(describeRelocationFailure("请求偏好数据", preferences.path(), this.requestPreferenceService.loadFailure()));
+         relocationFailures.add(LegacyDataMigrator.describeRelocationFailure("请求偏好数据", preferences.path(), this.requestPreferenceService.loadFailure()));
       }
       if (!relocationFailures.isEmpty()) {
          LOGGER.warn("启动时数据读取未全部成功：{}（详情见上方错误日志）", String.join("；", relocationFailures));
@@ -289,88 +289,5 @@ public final class TpaServices {
       }
       ServerPlayer player = this.server.getPlayerList().getPlayer(playerId);
       return player == null ? null : new ServerPlayerAdapter(player);
-   }
-
-   /** 解析数据文件的实际路径；配置留空时用默认路径，配置非法或越界时告警并回退。 */
-   private static Path resolveDataPath(String configured, Path fallback, Path worldData, String fileName) {
-      if (configured == null || configured.isBlank()) {
-         return fallback;
-      }
-      Path resolved = DataPaths.resolve(worldData, configured, fileName);
-      if (resolved == null) {
-         LOGGER.warn("配置的数据路径不合法或不在允许目录内，改用默认路径: {}", configured);
-         return fallback;
-      }
-      if (DataPaths.isReserved(worldData, resolved, CONFIG_PATH)) {
-         LOGGER.warn("配置的数据路径指向保留文件，改用默认路径: {}", configured);
-         return fallback;
-      }
-      return resolved;
-   }
-
-   private static Path legacyOrDefault(String fileName, Path worldData) {
-      Path legacy = CONFIG_DIR.resolve(fileName);
-      return Files.isRegularFile(legacy) ? legacy : worldData.resolve(fileName);
-   }
-
-   private static boolean isCustomPath(String configured) {
-      return configured != null && !configured.isBlank();
-   }
-
-   private static String describeRelocationFailure(String label, Path path, LoadFailure failure) {
-      String reason = switch (failure) {
-         case READ_FAILED -> "读取失败，已暂停写入";
-         case MISSING_WITH_DATA -> "数据文件缺失，保留内存数据并暂停写入";
-         case CORRUPT_BACKED_UP -> "内容损坏，已备份并按空数据启动";
-         case CORRUPT_BACKUP_FAILED -> "内容损坏，备份失败，已暂停写入";
-         case NONE -> "加载失败";
-      };
-      return label + "(" + path + ")：" + reason;
-   }
-
-   /** 把旧全局文件一次性迁移到当前存档目录，每个文件成功后写标记。 */
-   private static MigrationOutcome migrateLegacy(String fileName, Path worldData, boolean skipForCustomPath) {
-      Path target = worldData.resolve(fileName);
-      if (skipForCustomPath) {
-         return new MigrationOutcome(target);
-      }
-
-      Path legacy = CONFIG_DIR.resolve(fileName);
-      Path marker = CONFIG_DIR.resolve(MIGRATION_MARKER_PREFIX + fileName);
-      if (Files.exists(marker)) {
-         return new MigrationOutcome(target);
-      }
-
-      if (Files.isRegularFile(legacy)) {
-         if (!Files.isRegularFile(target)) {
-            try {
-               String json = JsonStorage.readString(legacy);
-               if (json == null) {
-                  return new MigrationOutcome(target);
-               }
-               if (!JsonStorage.writeAtomic(target, json)) {
-                  LOGGER.error("迁移旧数据 {} 到 {} 失败，继续使用旧文件", legacy, target);
-                  return new MigrationOutcome(legacy);
-               }
-               LOGGER.info("已把旧数据 {} 迁移到 {}", legacy, target);
-            } catch (Exception e) {
-               LOGGER.error("迁移旧数据 {} 到 {} 失败，继续使用旧文件", legacy, target, e);
-               return new MigrationOutcome(legacy);
-            }
-         }
-
-         try {
-            if (!JsonStorage.writeAtomic(marker, "legacy data migration completed\n")) {
-               LOGGER.warn("写入旧数据迁移标记 {} 失败，下次启动会再次检查", marker);
-            }
-         } catch (Exception e) {
-            LOGGER.warn("写入旧数据迁移标记 {} 失败，下次启动会再次检查", marker, e);
-         }
-      }
-
-      return new MigrationOutcome(target);
-   }
-
-   private record MigrationOutcome(Path path) {
    }
 }

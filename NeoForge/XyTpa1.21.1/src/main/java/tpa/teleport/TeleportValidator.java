@@ -13,10 +13,11 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.PlayerView;
-import tpa.api.TeleportFailure;
-import tpa.api.TeleportMode;
-import tpa.config.TpaConfig;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.TeleportFailure;
+import com.xiaoyu.xytpa.core.api.TeleportMode;
+import com.xiaoyu.xytpa.core.config.TpaConfig;
+import com.xiaoyu.xytpa.core.teleport.TeleportPolicy;
 
 /**
  * 传送前的校验：功能开关、玩家存活、世界、禁用维度、跨世界限制、坐标安全落点。

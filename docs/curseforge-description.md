@@ -21,10 +21,10 @@ Supported: Fabric 26.2 / 26.3 / 26.4 and NeoForge 1.21.1. Server-side only; clie
 
 | Platform | Minecraft | File | Dependency |
 |---|---|---|---|
-| Fabric | 26.2 | `xy_tpa-1.0.5+26.2-fabric.jar` | Fabric API ≥ 0.161.0+26.2 |
-| Fabric | 26.3 | `xy_tpa-1.0.5+26.3-fabric.jar` | Fabric API ≥ 0.166.2+26.3 |
-| Fabric | 26.4 | `xy_tpa-1.0.5+26.4-fabric.jar` | Fabric API ≥ 0.169.2+26.4 |
-| NeoForge | 1.21.1 | `xy_tpa-1.0.5+1.21.1-neoforge.jar` | NeoForge 21.1.249+ |
+| Fabric | 26.2 | `xy_tpa-1.0.6+26.2-fabric.jar` | Fabric API ≥ 0.161.0+26.2 |
+| Fabric | 26.3 | `xy_tpa-1.0.6+26.3-fabric.jar` | Fabric API ≥ 0.166.2+26.3 |
+| Fabric | 26.4 | `xy_tpa-1.0.6+26.4-fabric.jar` | Fabric API ≥ 0.169.2+26.4 |
+| NeoForge | 1.21.1 | `xy_tpa-1.0.6+1.21.1-neoforge.jar` | NeoForge 21.1.249+ |
 
 Fabric uses Loader 0.20.1+ and Java 25; NeoForge 1.21.1 uses Java 21.
 

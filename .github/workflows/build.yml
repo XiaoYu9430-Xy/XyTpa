@@ -21,6 +21,18 @@ jobs:
           distribution: 'temurin'
       - name: make gradle wrapper executable
         run: chmod +x ./gradlew
+      - name: verify core module wiring
+        run: |
+          test -f core/build.gradle
+          grep -q "include 'core'" settings.gradle
+          grep -q "include 'Fabric:XyTpa26.2'" settings.gradle
+          grep -q "include 'Fabric:XyTpa26.3'" settings.gradle
+          grep -q "include 'Fabric:XyTpa26.4'" settings.gradle
+          grep -q "project(':core')" Fabric/XyTpa26.2/build.gradle
+          grep -q "project(':core')" Fabric/XyTpa26.3/build.gradle
+          grep -q "project(':core')" Fabric/XyTpa26.4/build.gradle
+          ! grep -R "MIGRATION_MARKER_PREFIX" Fabric/XyTpa26.2/src/main/java
+          ! grep -R "private Path configDir()" Fabric/XyTpa26.2/src/main/java core/src/main/java
       - name: build
         run: ./gradlew build --no-daemon --stacktrace
       - name: capture build artifacts
@@ -28,3 +40,28 @@ jobs:
         with:
           name: Artifacts
           path: '**/build/libs/'
+
+  build-neoforge:
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: NeoForge/XyTpa1.21.1
+    steps:
+      - name: checkout repository
+        uses: actions/checkout@v6
+      - name: validate gradle wrapper
+        uses: gradle/actions/wrapper-validation@v6
+      - name: setup jdk
+        uses: actions/setup-java@v5
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+      - name: make gradle wrapper executable
+        run: chmod +x ./gradlew
+      - name: build NeoForge
+        run: ./gradlew build --no-daemon --stacktrace
+      - name: capture NeoForge artifacts
+        uses: actions/upload-artifact@v7
+        with:
+          name: NeoForge-Artifacts
+          path: 'NeoForge/XyTpa1.21.1/build/libs/'

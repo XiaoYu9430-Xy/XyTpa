@@ -5,13 +5,13 @@ import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.tree.CommandNode;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import tpa.api.BackService;
-import tpa.api.HomeService;
-import tpa.api.LandmarkService;
-import tpa.api.RequestService;
-import tpa.api.RequestPreferenceService;
-import tpa.api.TeleportService;
-import tpa.config.ConfigLoader;
+import com.xiaoyu.xytpa.core.api.BackService;
+import com.xiaoyu.xytpa.core.api.HomeService;
+import com.xiaoyu.xytpa.core.api.LandmarkService;
+import com.xiaoyu.xytpa.core.api.RequestService;
+import com.xiaoyu.xytpa.core.api.RequestPreferenceService;
+import com.xiaoyu.xytpa.core.api.TeleportService;
+import com.xiaoyu.xytpa.core.config.ConfigLoader;
 
 import java.util.function.Supplier;
 

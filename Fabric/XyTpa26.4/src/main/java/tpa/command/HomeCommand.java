@@ -1,18 +1,20 @@
 package tpa.command;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.xiaoyu.xytpa.core.command.CommandArgs;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.HomeService;
-import tpa.api.PlayerView;
-import tpa.chat.ChatClickCommands;
+import com.xiaoyu.xytpa.core.api.HomeService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.command.ChatClickCommands;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
 import tpa.chat.Translations;
@@ -31,8 +33,8 @@ public class HomeCommand {
 
    public HomeCommand(HomeService homeService) {
       this.homeService = homeService;
-      this.homeSuggestions = (context, builder) -> {
-         ServerPlayer player = context.getSource().getPlayer();
+      this.homeSuggestions = SuggestionProviders.serverOnly((server, context, builder) -> {
+         ServerPlayer player = ((CommandSourceStack) context.getSource()).getPlayer();
          if (player != null) {
             PlayerView wrapped = new ServerPlayerAdapter(player);
             for (String home : this.homeService.getHomeNamesForTabComplete(wrapped, builder.getRemaining())) {
@@ -41,9 +43,9 @@ public class HomeCommand {
          }
 
          return builder.buildFuture();
-      };
-      this.homeSuggestionsWithDefault = (context, builder) -> {
-         ServerPlayer player = context.getSource().getPlayer();
+      });
+      this.homeSuggestionsWithDefault = SuggestionProviders.serverOnly((server, context, builder) -> {
+         ServerPlayer player = ((CommandSourceStack) context.getSource()).getPlayer();
          if (player != null) {
             PlayerView wrapped = new ServerPlayerAdapter(player);
             String input = builder.getRemaining();
@@ -61,7 +63,7 @@ public class HomeCommand {
          }
 
          return builder.buildFuture();
-      };
+      });
    }
 
    /** {@code /xytpa home [名称]} */
@@ -69,9 +71,9 @@ public class HomeCommand {
       return Commands.literal("home")
          .executes(context -> executeHome(context.getSource(), "home"))
          .then(
-            Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
+            Commands.argument(CommandArgs.NAME, StringArgument.greedyString())
                .suggests(this.homeSuggestionsWithDefault)
-               .executes(context -> executeHome(context.getSource(), StringArgumentType.getString(context, CommandArgs.NAME)))
+               .executes(context -> executeHome(context.getSource(), StringArgument.getString(context, CommandArgs.NAME)))
          );
    }
 
@@ -80,9 +82,9 @@ public class HomeCommand {
       return Commands.literal("home")
          .executes(context -> executeSetHome(context.getSource(), "home"))
          .then(
-            Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
+            Commands.argument(CommandArgs.NAME, StringArgument.greedyString())
                .suggests(this.homeSuggestions)
-               .executes(context -> executeSetHome(context.getSource(), StringArgumentType.getString(context, CommandArgs.NAME)))
+               .executes(context -> executeSetHome(context.getSource(), StringArgument.getString(context, CommandArgs.NAME)))
          );
    }
 
@@ -90,9 +92,9 @@ public class HomeCommand {
    public LiteralArgumentBuilder<CommandSourceStack> deleteSubcommand() {
       return Commands.literal("home")
          .then(
-            Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
+            Commands.argument(CommandArgs.NAME, StringArgument.greedyString())
                .suggests(this.homeSuggestions)
-               .executes(context -> executeDelHome(context.getSource(), StringArgumentType.getString(context, CommandArgs.NAME)))
+               .executes(context -> executeDelHome(context.getSource(), StringArgument.getString(context, CommandArgs.NAME)))
          );
    }
 

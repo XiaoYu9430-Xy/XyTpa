@@ -7,17 +7,17 @@ import net.minecraft.world.phys.Vec3;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.BackService;
-import tpa.api.PlayerView;
-import tpa.api.TeleportCallback;
-import tpa.api.TeleportFailure;
-import tpa.api.TeleportMode;
-import tpa.api.TeleportOptions;
-import tpa.api.TeleportResult;
-import tpa.api.TeleportService;
+import com.xiaoyu.xytpa.core.api.BackService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.TeleportCallback;
+import com.xiaoyu.xytpa.core.api.TeleportFailure;
+import com.xiaoyu.xytpa.core.api.TeleportMode;
+import com.xiaoyu.xytpa.core.api.TeleportOptions;
+import com.xiaoyu.xytpa.core.api.TeleportResult;
+import com.xiaoyu.xytpa.core.api.TeleportService;
 import tpa.chat.Messages;
-import tpa.config.ConfigLoader;
-import tpa.config.TpaConfig;
+import com.xiaoyu.xytpa.core.config.ConfigLoader;
+import com.xiaoyu.xytpa.core.config.TpaConfig;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -63,7 +63,7 @@ public class TeleportServiceImpl implements TeleportService {
          callback.onResult(TeleportResult.fail(TeleportFailure.ALREADY_TELEPORTING), validated.player());
          return;
       }
-      if (config.blockTeleportInCombat && TeleportPolicy.isInCombat(playerEntity, this.server)) {
+      if (config.blockTeleportInCombat && isInCombat(playerEntity, this.server)) {
          callback.onResult(TeleportResult.fail(TeleportFailure.IN_COMBAT), validated.player());
          return;
       }
@@ -154,7 +154,7 @@ public class TeleportServiceImpl implements TeleportService {
       if (!validated.ok()) {
          return new FinishOutcome(TeleportResult.fail(validated.failure()), currentView);
       }
-      if (config.blockTeleportInCombat && TeleportPolicy.isInCombat(validated.player().player, this.server)) {
+      if (config.blockTeleportInCombat && isInCombat(validated.player().player, this.server)) {
          return new FinishOutcome(TeleportResult.fail(TeleportFailure.IN_COMBAT), validated.player());
       }
 
@@ -164,6 +164,16 @@ public class TeleportServiceImpl implements TeleportService {
       }
       TeleportResult result = this.execute(validated, mode, targetYaw, targetPitch, cooldownOwnerId);
       return new FinishOutcome(result, validated.player());
+   }
+
+   private static boolean isInCombat(ServerPlayer player, MinecraftServer server) {
+      if (player.hurtTime > 0) {
+         return true;
+      }
+      if (player.getLastHurtByMob() == null) {
+         return false;
+      }
+      return server.getTickCount() - player.getLastHurtByMobTimestamp() < 100;
    }
 
    private static UUID cooldownOwner(TeleportMode mode, TeleportOptions options, UUID moverId) {

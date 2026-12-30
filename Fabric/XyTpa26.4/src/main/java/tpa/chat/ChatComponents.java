@@ -4,7 +4,7 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import tpa.util.NameValidator;
+import com.xiaoyu.xytpa.core.util.NameValidator;
 
 import java.util.List;
 import java.util.function.Function;

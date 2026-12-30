@@ -1,6 +1,6 @@
 # 项目结构与迁移说明
 
-本文档记录 `xy_tpa_new` 在 1.0.4 阶段的结构：包布局、依赖方向、类职责、外部契约与版本差异。当前代码位于 `Fabric/XyTpa26.2/src/main/java`、`Fabric/XyTpa26.3/src/main/java` 与 `Fabric/XyTpa26.4/src/main/java`（各模块 Java 源码相同）。
+本文档记录 `xy_tpa_new` 在 1.0.4 阶段的结构：包布局、依赖方向、类职责、外部契约与版本差异。Fabric 26.2 已完成纯 Java 拆分：共享业务代码位于根工程 `core/`（包 `com.xiaoyu.xytpa.core`，不依赖 Minecraft/Fabric），`Fabric/XyTpa26.2/src/main/java` 只保留平台层；`Fabric/XyTpa26.3`、`Fabric/XyTpa26.4` 暂未拆分，仍各含完整源码。
 
 > 本文档由作者整理，AI（DeepSeek）协助编写。
 
@@ -64,12 +64,12 @@ tpa/
 
 依赖规则：
 
-- `command` 依赖 `api` 接口、`chat`、`config` 与 `data.model`，不直接依赖具体业务实现；业务服务由 `TpaModInitializer` 经 `CommandRegistry` 构造函数注入。
-- `request`、`home`、`landmark`、`teleport` 实现 `api` 接口，可依赖 `data`、`config`、`util`、`chat`。
+- 平台层 `tpa.command` 依赖 `api`/`config`/`data.model` 与 core 的 `CommandArgs`/`ChatClickCommands`；装配与初始化只在平台层（`TpaModInitializer` + `TpaServices`），core 不做装配。
+- core 内 `request`/`home`/`landmark`/`teleport` 可依赖 `data`、`config`、`util`，不得依赖 `chat`、`command`（含 `CommandArgs` 之外的命令实现）、`event`、`adapter`、`TpaServices` 或任何 MC/Fabric 类；消息只传 `tpamod.*` 翻译键。
 - `data`、`config`、`util` 为底层，不向上依赖业务层。
 - `chat` 负责消息组件、请求消息前缀与点击事件，不处理请求/传送；`landmark`、`home` 只做各自业务并通过 `TeleportService` 传送；`teleport` 统一完成传送，倒计时提示由 `TeleportCountdownService` 发送，传送结果通过 `TeleportCallback` 返回，由命令/业务层显示成功或失败原因。
 - `event` 只把事件转发到 `TpaServices` 或 `BackService`，不放业务判断。
-- 根包负责装配和初始化：`TpaModInitializer` 创建并注入服务，不保留全局单例。
+- 根包只负责平台装配和初始化：`TpaModInitializer` 创建并注入服务，不保留全局单例；core 不做装配。
 - `tpa.home` 与 `tpa.adapter` 是相对最初建议清单新增的两个包：`home` 承载实际存在的家功能（与 `landmark` 平级）；`adapter` 是 Minecraft API 的平台适配边界，只做 `ServerPlayer` → `PlayerView` 转换，不承担版本分支、不放业务。
 
 ## 2. 生命周期与行为要点
@@ -97,7 +97,7 @@ tpa/
 | `commands.HomeCommand` | `tpa.command.HomeCommand` | 提供 `/set home` 等子命令构建入口 |
 | `commands.LandmarkCommand` | `tpa.command.LandmarkCommand` | 提供 `/set landmark` 等子命令构建入口 |
 | `commands.BackCommand` | `tpa.command.BackCommand` | 逻辑按返回点规则更新 |
-| `commands.GroupCommand` | `tpa.command.GroupCommand` | 根命令只注册一次；新增 `CommandRegistry`、`CommandArgs` |
+| `commands.GroupCommand` | `tpa.command.GroupCommand` | 根命令只注册一次；新增 `CommandRegistry`（平台）；`CommandArgs` 与 `ChatClickCommands` 归 core 的 `com.xiaoyu.xytpa.core.command` |
 | `config.HomeConfig` | `tpa.config.TpaConfig` + `tpa.config.ConfigLoader` | 配置读写拆分 |
 | `data.DeathPoint` | `tpa.data.model.DeathPoint` | 字段不变 |
 | `data.HomeData` | `tpa.data.model.Home` | 字段不变 |
@@ -126,16 +126,16 @@ tpa/
 
 ## 5. 版本差异
 
-- Java 源码：三个 Fabric 模块（26.2 / 26.3 / 26.4）完全一致，无版本分支、无 `VersionAdapter` 类。
+- Java 源码：共享纯 Java 源码由 `:core` 提供；三个 Fabric 模块仅保留平台层，平台层源码彼此一致，无版本分支、无 `VersionAdapter`。
 - 资源：`fabric.mod.json` 的 `"minecraft"` 约束（`~26.2` / `~26.3`）与 `fabric-api` 最低版本不同。
 - 构建：`Fabric/XyTpa26.2/build.gradle` 使用 MC 26.2 / Fabric API 0.161.0+26.2 / 版本 1.0.4+26.2-fabric；`Fabric/XyTpa26.3/build.gradle` 使用 MC 26.3 / Fabric API 0.166.2+26.3 / 版本 1.0.4+26.3-fabric；`Fabric/XyTpa26.4/build.gradle` 使用 MC 26.4 / Fabric API 0.169.2+26.4 / 版本 1.0.4+26.4-fabric。其余依赖、loom 1.19.7、Java 25 设置一致。
 - 行为差异：1.0.3 相比 1.0.2 新增按发起人/目标的请求上限、可配置请求有效时间与发送冷却、请求接收开关与忽略列表；接受请求时立即消耗并锁定，之后不能拒绝、替换或过期，传送失败也不恢复；所有传送统一为异步流程，支持功能开关、目标维度黑名单、全局跨维度设置、战斗拦截、安全落点、聊天栏逐秒倒计时与玩家间传送冷却；倒计时不因移动/受伤/死亡/离线中途取消，结束时按 UUID 重取玩家、TPA 类重取对方最新位置；玩家间传送冷却默认 5 秒，仅作用于 `/xytpa tpa` 与 `/xytpa tpahere`，记在发起请求者身上（`/xytpa tpahere` 为邀请者）；地标创建/删除与 `/xytpa set reload`、`/xytpa set save` 需要 OP 等级 4；`/xytpa back` 成功后清除返回点，死亡清除快照，`/xytpa backdeath` 默认关闭；家/地标列表点击直接传送，帮助页分为普通玩家与 OP4 两组，帮助项点击填入命令；请求消息前缀为浅蓝到紫色渐变且仅用于请求通知，其他消息不带前缀；保存成功提示延后到实际写入成功，失败每 200 tick 自动重试，`/xytpa set save` 与关服批量提交，`/xytpa set reload` 报告部分失败的数据与原因；默认家上限由 5 调整为 3。
-- 如未来出现 26.2/26.3 API 差异，差异只允许进入 `tpa.adapter` 的平台适配实现，不得散落到业务包。
+- 如未来出现 26.2/26.3 API 差异，差异只允许进入平台层（`tpa.adapter` 或留在 Fabric 模块的平台实现），不得进入 `core`。
 
 ## 6. 一致性检查
 
-- 三个 Fabric 模块 `src/main/java` 目录一致（各模块 `fabric.mod.json` 保留自身版本约束）。
+- 三个 Fabric 模块平台层目录一致；`core` 独立编译并通过单元测试；各模块 `build` 编译通过；项目具备 core 单元测试（平台层仍以编译+构建验证为主）。
 - 三个 Fabric 模块 `fabric.mod.json` 仅 `minecraft` 与 `fabric-api` 约束不同；`build.gradle` 仅 MC/Fabric API 版本与 artifact 版本锚点不同。
 - 各模块分别为 `:Fabric:XyTpa26.2:build`、`:Fabric:XyTpa26.3:build`、`:Fabric:XyTpa26.4:build` 编译通过（Gradle 使用 JDK 25）。
 - 1.0.4 为本次发布版本，Fabric 三个模块版本号为 1.0.4+26.2-fabric / 1.0.4+26.3-fabric / 1.0.4+26.4-fabric，NeoForge 模块为 1.0.4+1.21.1-neoforge；相对 1.0.3，Fabric 端补齐了 NeoForge 已实现的命令面、原子重载、世界切换数据安全与保存回报修复，版本号加入平台后缀。
-- 1.0.4 完成 Fabric 26.2/26.3/26.4 与 NeoForge 1.21.1 的编译与构建验证；项目没有自动化测试。
+- 1.0.4 完成 Fabric 26.2/26.3/26.4 与 NeoForge 1.21.1 的编译与构建验证；core 已具备单元测试（平台层以编译+构建验证为主）。

@@ -6,7 +6,7 @@ import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.BackService;
+import com.xiaoyu.xytpa.core.api.BackService;
 
 /** 玩家死亡、退出与重生：取消仍在进行的传送倒计时，并在真实死亡时记录死亡点。 */
 public final class PlayerDeathListener {

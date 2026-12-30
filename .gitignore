@@ -8,6 +8,7 @@ classes/
 
 # gradle build files and CI config (kept local; committed copies stay as-is on GitHub)
 *.gradle
+!core/build.gradle
 gradle/
 gradlew
 gradlew.bat

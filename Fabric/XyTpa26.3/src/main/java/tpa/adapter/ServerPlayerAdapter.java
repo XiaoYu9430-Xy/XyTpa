@@ -1,7 +1,7 @@
 package tpa.adapter;
 
 import net.minecraft.server.level.ServerPlayer;
-import tpa.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.PlayerView;
 import tpa.chat.Messages;
 
 import java.util.UUID;

@@ -1,18 +1,20 @@
 package tpa.command;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
+import com.xiaoyu.xytpa.core.command.CommandArgs;
+import net.minecraft.commands.arguments.StringArgument;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
+import net.minecraft.commands.suggestions.SuggestionProviders;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.LandmarkService;
-import tpa.api.PlayerView;
-import tpa.chat.ChatClickCommands;
+import com.xiaoyu.xytpa.core.api.LandmarkService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
+import com.xiaoyu.xytpa.core.command.ChatClickCommands;
 import tpa.chat.ChatComponents;
 import tpa.chat.Messages;
 import tpa.chat.Translations;
@@ -29,13 +31,13 @@ public class LandmarkCommand {
 
    public LandmarkCommand(LandmarkService landmarkService) {
       this.landmarkService = landmarkService;
-      this.landmarkSuggestions = (context, builder) -> {
+      this.landmarkSuggestions = SuggestionProviders.serverOnly((server, context, builder) -> {
          for (String name : this.landmarkService.getLandmarkNamesForTabComplete(builder.getRemaining())) {
             builder.suggest(name);
          }
 
          return builder.buildFuture();
-      };
+      });
    }
 
    /** {@code /xytpa landmark [名称]}；不带名称时列出现有地标。 */
@@ -43,9 +45,9 @@ public class LandmarkCommand {
       return Commands.literal("landmark")
          .executes(context -> executeListLandmarks(context.getSource()))
          .then(
-            Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
+            Commands.argument(CommandArgs.NAME, StringArgument.greedyString())
                .suggests(this.landmarkSuggestions)
-               .executes(context -> executeTeleportLandmark(context.getSource(), StringArgumentType.getString(context, CommandArgs.NAME)))
+               .executes(context -> executeTeleportLandmark(context.getSource(), StringArgument.getString(context, CommandArgs.NAME)))
          );
    }
 
@@ -54,9 +56,9 @@ public class LandmarkCommand {
       return Commands.literal("landmark")
          .requires(CommandSupport.REQUIRES_OWNERS)
          .then(
-            Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
+            Commands.argument(CommandArgs.NAME, StringArgument.greedyString())
                .suggests(this.landmarkSuggestions)
-               .executes(context -> executeSetLandmark(context.getSource(), StringArgumentType.getString(context, CommandArgs.NAME)))
+               .executes(context -> executeSetLandmark(context.getSource(), StringArgument.getString(context, CommandArgs.NAME)))
          );
    }
 
@@ -65,9 +67,9 @@ public class LandmarkCommand {
       return Commands.literal("landmark")
          .requires(CommandSupport.REQUIRES_OWNERS)
          .then(
-            Commands.argument(CommandArgs.NAME, StringArgumentType.greedyString())
+            Commands.argument(CommandArgs.NAME, StringArgument.greedyString())
                .suggests(this.landmarkSuggestions)
-               .executes(context -> executeDelLandmark(context.getSource(), StringArgumentType.getString(context, CommandArgs.NAME)))
+               .executes(context -> executeDelLandmark(context.getSource(), StringArgument.getString(context, CommandArgs.NAME)))
          );
    }
 

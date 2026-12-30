@@ -26,6 +26,7 @@ rootProject.name = 'xy_tpa'
 //   只启动 26.4：   ./gradlew :Fabric:XyTpa26.4:runServer
 // 新增版本线：复制最近的模块目录，改它自己的 build.gradle，
 // 然后在这里加一行 include 'Fabric:XyTpaX.Y'，各模块互不影响。
+include 'core'
 include 'Fabric:XyTpa26.2'
 include 'Fabric:XyTpa26.3'
 include 'Fabric:XyTpa26.4'

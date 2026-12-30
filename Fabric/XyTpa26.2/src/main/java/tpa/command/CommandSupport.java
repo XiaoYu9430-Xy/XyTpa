@@ -5,7 +5,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permission.HasCommandLevel;
 import net.minecraft.server.permissions.PermissionLevel;
 import tpa.adapter.ServerPlayerAdapter;
-import tpa.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.PlayerView;
 import tpa.chat.ChatComponents;
 
 import java.util.function.Predicate;

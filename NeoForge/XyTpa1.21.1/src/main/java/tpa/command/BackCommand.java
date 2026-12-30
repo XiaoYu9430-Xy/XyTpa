@@ -4,8 +4,8 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
-import tpa.api.BackService;
-import tpa.api.PlayerView;
+import com.xiaoyu.xytpa.core.api.BackService;
+import com.xiaoyu.xytpa.core.api.PlayerView;
 
 import java.util.function.Function;
 

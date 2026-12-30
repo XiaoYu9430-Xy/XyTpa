@@ -2,7 +2,7 @@
 
 XyTpa is a chat-first teleport mod for multiplayer Minecraft **26.2, 26.3 and 26.4** (Fabric). Teleport requests, homes, shared landmarks, return points and death-point return all work through one `/xytpa` command. The server does the work, so installing the mod on clients is optional.
 
-**Old versions:** files for Minecraft versions below 26.x that are still listed on this page are outdated, have known issues, and are **not recommended**. Please use the 1.0.5 builds for 26.2, 26.3 and 26.4.
+**Old versions:** files for Minecraft versions below 26.x that are still listed on this page are outdated, have known issues, and are **not recommended**. Please use the 1.0.6 builds for 26.2, 26.3 and 26.4.
 
 ## Features
 
@@ -18,9 +18,9 @@ XyTpa is a chat-first teleport mod for multiplayer Minecraft **26.2, 26.3 and 26
 
 | Minecraft | Loader | File | Requires |
 | --- | --- | --- | --- |
-| 26.2 | Fabric | `xy_tpa-1.0.5+26.2-fabric.jar` | Fabric API ≥ 0.161.0+26.2, Fabric Loader ≥ 0.20.1, Java 25 |
-| 26.3 | Fabric | `xy_tpa-1.0.5+26.3-fabric.jar` | Fabric API ≥ 0.166.2+26.3, Fabric Loader ≥ 0.20.1, Java 25 |
-| 26.4 | Fabric | `xy_tpa-1.0.5+26.4-fabric.jar` | Fabric API ≥ 0.169.2+26.4, Fabric Loader ≥ 0.20.1, Java 25 |
+| 26.2 | Fabric | `xy_tpa-1.0.6+26.2-fabric.jar` | Fabric API ≥ 0.161.0+26.2, Fabric Loader ≥ 0.20.1, Java 25 |
+| 26.3 | Fabric | `xy_tpa-1.0.6+26.3-fabric.jar` | Fabric API ≥ 0.166.2+26.3, Fabric Loader ≥ 0.20.1, Java 25 |
+| 26.4 | Fabric | `xy_tpa-1.0.6+26.4-fabric.jar` | Fabric API ≥ 0.169.2+26.4, Fabric Loader ≥ 0.20.1, Java 25 |
 
 ## Installation
 
