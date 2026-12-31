@@ -9,3 +9,6 @@ plugins {
 }
 
 rootProject.name = "xy-tpa"
+
+include ':core'
+project(':core').projectDir = file('../../core')

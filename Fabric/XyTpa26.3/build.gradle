@@ -16,7 +16,7 @@ def fabricApiVersion = '0.166.2+26.3'
 
 group = 'com.xiaoyu.xy_tpa'
 // 带上 +26.3，产物名和 26.2 那条线区分开（Fabric 的 version 允许 build metadata）
-version = '1.0.5+26.3-fabric'
+version = '1.0.6+26.3-fabric'
 
 // 产物名跟 mod id 一致：Fabric/XyTpa26.3/build/libs/xy_tpa-<version>.jar
 base {
@@ -39,6 +39,10 @@ dependencies {
 
 	// Fabric API：命令注册、生命周期事件、玩家死亡事件都要用
 	implementation "net.fabricmc.fabric-api:fabric-api:${fabricApiVersion}"
+
+	// 纯 Java 核心模块：编译期可见，并打包进 mod jar 的 META-INF/jars
+	implementation project(':core')
+	include project(':core')
 }
 
 processResources {
